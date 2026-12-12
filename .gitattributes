@@ -1,0 +1,16 @@
+# Text files are stored and checked out with LF line endings on every computer,
+# so Studio, Git and Netlify always see the same bytes (Windows' CRLF would
+# otherwise make untouched notes look changed after a pull).
+* text=auto eol=lf
+
+# Never touch these.
+*.pdf binary
+*.pptx binary
+*.docx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.woff2 binary
+*.ico binary
