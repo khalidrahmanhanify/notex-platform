@@ -44,8 +44,9 @@ The code is `apps/studio/electron/services/publish.ts`; its tests are
 
 ### 1. Put this folder on GitHub
 
-Create an **empty** repository on github.com (no README, no licence), then in
-this folder:
+**Done (2026-12-12):** https://github.com/khalidrahmanhanify/notex-platform,
+public, branch `main`. For a fresh setup elsewhere: create an **empty**
+repository on github.com (no README, no licence), then in this folder:
 
 ```
 git remote add origin https://github.com/<you>/<repository>.git
@@ -64,8 +65,9 @@ The site `the-notex` is currently built from the old repository
 (`khalidrahmanhanify/NoteX`). In Netlify:
 
 1. Site configuration → Build & deploy → Continuous deployment →
-   **Manage repository → Link to a different repository**, and choose the new
-   one. (Or create a new site from it, and move the `the-notex` name over.)
+   **Manage repository → Link to a different repository**, and choose
+   `khalidrahmanhanify/notex-platform`, branch `main`. (Or create a new site
+   from it, and move the `the-notex` name over.)
 2. Leave **Base directory** empty and the build settings blank:
    `netlify.toml` in this folder sets them (build command, `apps/web/dist`,
    Node 24).

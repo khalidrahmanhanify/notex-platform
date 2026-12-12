@@ -291,8 +291,10 @@ you change the website's code, commit and push that yourself.
    corepack pnpm build:web
    ```
 
-2. Create a new **empty** repository on github.com (no README), then link this
-   folder to it and send everything:
+2. **Done on 12 December 2026:** this folder is on GitHub at
+   https://github.com/khalidrahmanhanify/notex-platform. (For reference, it
+   was: create a new **empty** repository on github.com, then link this
+   folder to it and send everything.)
 
    ```
    git remote add origin https://github.com/<you>/<repository>.git
@@ -304,7 +306,8 @@ you change the website's code, commit and push that yourself.
 
 3. In Netlify, open your site → Site configuration → Build & deploy →
    Continuous deployment → **Manage repository → Link to a different
-   repository**, and pick the new one. Leave "Base directory" empty: the file
+   repository**, and pick `khalidrahmanhanify/notex-platform`, branch `main`.
+   Leave "Base directory" empty: the file
    `netlify.toml` in this folder tells Netlify the rest.
 
 4. Wait for the deploy to finish, then check the live site: the first page, a

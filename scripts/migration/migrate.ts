@@ -273,7 +273,7 @@ if (!existsSync(settings)) {
     description:
       "Lecture notes, slides and videos from my university courses, organised by semester and subject.",
     author: "Khalid Rahman Hanify",
-    github: "https://github.com/khalidrahmanhanify/NoteX",
+    github: "https://github.com/khalidrahmanhanify/notex-platform",
     url: "https://the-notex.netlify.app",
     currency: "AFN",
   });

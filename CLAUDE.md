@@ -13,7 +13,10 @@ This folder (`notex-platform`) is a **rebuild** of that site as a monorepo,
 started on 2026-12-05 from the owner's brief. The brief is summarised,
 section by section with what is done, in [docs/ROADMAP.md](docs/ROADMAP.md). The older project lives beside this one in
 `D:\Kardan University\NoteX - Copy` and is still what is deployed.
-**Nothing here has been deployed or pushed.**
+**This folder is on GitHub** at https://github.com/khalidrahmanhanify/notex-platform
+(public, branch `main`, since 2026-12-12). **Netlify does not build from it
+yet**: the `the-notex` site is still linked to the old repository until the
+owner relinks it (docs/DEPLOYMENT.md, step 2).
 
 ## What is built, and what is not
 
