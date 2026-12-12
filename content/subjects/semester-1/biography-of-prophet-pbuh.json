@@ -1,0 +1,21 @@
+{
+  "id": "semester-1/biography-of-prophet-pbuh",
+  "semesterId": "semester-1",
+  "name": "Biography of Prophet (PBUH)",
+  "slug": "biography-of-prophet-pbuh",
+  "teacher": "Abdulhaq Haqyar",
+  "room": "Room 502",
+  "day": "Saturday",
+  "icon": "moon",
+  "cover": "../../../assets/images/covers/biography-of-prophet-pbuh.jpg",
+  "order": 1,
+  "visible": true,
+  "files": [
+    {
+      "id": "775eee26-f806-411b-b563-765b113b2f44",
+      "title": "Course Policy",
+      "path": "documents/semester-2/object-oriented-programming/course-policy.pdf"
+    }
+  ],
+  "videos": []
+}

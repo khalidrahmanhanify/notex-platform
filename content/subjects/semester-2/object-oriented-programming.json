@@ -1,0 +1,111 @@
+{
+  "id": "semester-2/object-oriented-programming",
+  "semesterId": "semester-2",
+  "name": "Object Oriented Programming",
+  "slug": "object-oriented-programming",
+  "teacher": "Fazal Maula Safi",
+  "room": "Lab 1",
+  "day": "Monday",
+  "icon": "oop",
+  "cover": "../../../assets/images/covers/object-oriented-programming.jpg",
+  "order": 5,
+  "visible": true,
+  "files": [
+    {
+      "id": "37a2b2df-a12f-4a9c-be37-98304a7aee81",
+      "title": "Course Policy",
+      "path": "documents/semester-2/object-oriented-programming/course-policy.pdf"
+    },
+    {
+      "id": "cf1824d6-7ac2-4fda-96ef-3cc716e4889b",
+      "title": "Lecture 1",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 1.pdf",
+      "date": "2025-08-12"
+    },
+    {
+      "id": "bcf69784-f949-4197-93ec-d8b8c25c05e4",
+      "title": "Lecture 2",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 2.pdf",
+      "date": "2025-08-19"
+    },
+    {
+      "id": "16fbd4f1-9cc0-44fd-b9dd-5d40d06bf506",
+      "title": "Lecture 3",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 3.pdf",
+      "date": "2025-08-26"
+    },
+    {
+      "id": "90dea5d9-21f6-49af-90ff-2b11068aa6bc",
+      "title": "Lecture 4",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 4.pdf",
+      "date": "2025-09-02"
+    },
+    {
+      "id": "7243c05f-05b8-48ad-a410-16efedbaa582",
+      "title": "Lecture 5",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 5.pdf",
+      "date": "2025-09-09"
+    },
+    {
+      "id": "b6944c18-6fa3-450d-b0c0-66017aa256f9",
+      "title": "Lecture 6",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 6.pdf",
+      "date": "2025-09-16"
+    },
+    {
+      "id": "cd679aef-4fbb-45a4-9523-6537a4882277",
+      "title": "Lecture 7",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 7.pdf",
+      "date": "2025-09-23"
+    },
+    {
+      "id": "86434b76-f80c-4e95-ac0c-433c2bfcded2",
+      "title": "Lecture 8",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 8.pdf",
+      "date": "2025-09-30"
+    },
+    {
+      "id": "9cd3bde8-e8f7-4d6c-a98f-ad1d0ce5ec4c",
+      "title": "Lecture 9",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 9.pdf",
+      "date": "2025-10-28"
+    },
+    {
+      "id": "b583443f-ff40-4801-91a0-19250f917333",
+      "title": "Lecture 10",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 10.pdf",
+      "date": "2025-11-04"
+    },
+    {
+      "id": "c4a93c35-3fca-47a1-aa43-ac5987699d07",
+      "title": "Lecture 11",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 11.pdf",
+      "date": "2025-11-11"
+    },
+    {
+      "id": "35f59646-cd8e-4bd5-b229-84c5c34b962b",
+      "title": "Lecture 12",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 12.pdf",
+      "date": "2025-11-18"
+    },
+    {
+      "id": "8dc18a46-d639-4c88-ac5e-2d1cb6ebfb23",
+      "title": "Lecture 13",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 13.pdf",
+      "date": "2025-11-25"
+    },
+    {
+      "id": "5308ed3e-dd41-4df3-a841-66f43616f1be",
+      "title": "Lecture 14",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 14.pdf",
+      "date": "2025-12-02"
+    },
+    {
+      "id": "ff39a1ad-0781-4082-aee1-e10dcc2c6945",
+      "title": "Lecture 15",
+      "path": "documents/semester-2/object-oriented-programming/Lecture 15.pdf",
+      "date": "2025-12-09"
+    }
+  ],
+  "videos": []
+}

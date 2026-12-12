@@ -1,0 +1,117 @@
+{
+  "id": "semester-2/worship-system-of-islam",
+  "semesterId": "semester-2",
+  "name": "Worship System of Islam",
+  "slug": "worship-system-of-islam",
+  "teacher": "Abdulhaq Haqhar",
+  "room": "306",
+  "day": "Saturday",
+  "icon": "worship",
+  "cover": "../../../assets/images/covers/worship-system-of-islam.jpg",
+  "order": 2,
+  "visible": true,
+  "files": [
+    {
+      "id": "90f6a373-b731-4e54-92dd-d40f21d60758",
+      "title": "Course Policy",
+      "path": "documents/semester-2/worship-system-of-islam/course-policy.pdf"
+    },
+    {
+      "id": "54fbe4f2-1f8f-43a4-b69c-fc6b631ddd64",
+      "title": "Lecture 1",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-1.pdf",
+      "date": "2025-08-16"
+    },
+    {
+      "id": "6a96e181-6a59-4f7d-8c2a-43b523626c15",
+      "title": "Lecture 2",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-2.pdf",
+      "date": "2025-08-23"
+    },
+    {
+      "id": "bce3d864-4f2b-47e2-82e2-f11e1f88c560",
+      "title": "Lecture 3",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-3.pdf",
+      "date": "2025-08-30"
+    },
+    {
+      "id": "b8374a4b-177b-4d5e-b1f6-b5478a7e5bff",
+      "title": "Lecture 4",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-4.pdf",
+      "date": "2025-09-06"
+    },
+    {
+      "id": "8f9a026b-9190-48b5-a811-deca36423fe3",
+      "title": "Lecture 5",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-5.pdf",
+      "date": "2025-09-13"
+    },
+    {
+      "id": "3668f855-10c8-4197-9029-b2bd18a5cee7",
+      "title": "Lecture 6",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-6.pdf",
+      "date": "2025-09-20"
+    },
+    {
+      "id": "355b5810-2160-4230-aae7-54e670386b5a",
+      "title": "Lecture 7",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-7.pdf",
+      "date": "2025-09-27"
+    },
+    {
+      "id": "8ab2f9d2-a0f4-4cae-94ec-c8abc6f212df",
+      "title": "Lecture 8",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-8.pdf",
+      "date": "2025-10-04"
+    },
+    {
+      "id": "3fcb5dfe-25a7-4d63-ac13-897e5ed2f6a7",
+      "title": "Lecture 9",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-9.pdf",
+      "date": "2025-10-25"
+    },
+    {
+      "id": "d7d0d33d-8ae8-4079-9f59-54e6207be62e",
+      "title": "Lecture 10",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-10.pdf",
+      "date": "2025-11-01"
+    },
+    {
+      "id": "87fb56ec-9acb-4e46-a013-0da9d4b178c8",
+      "title": "Lecture 11",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-11.pdf",
+      "date": "2025-11-08"
+    },
+    {
+      "id": "5e92a691-bcbc-4429-85a6-33a30eca06f7",
+      "title": "Lecture 12",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-12.pdf",
+      "date": "2025-11-15"
+    },
+    {
+      "id": "ed2ca453-24d9-4900-b45f-268161bee06e",
+      "title": "Lecture 13",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-13.pdf",
+      "date": "2025-11-22"
+    },
+    {
+      "id": "26035ffa-1c86-4b52-bdab-7e5ff3ce0271",
+      "title": "Lecture 14",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-14.pdf",
+      "date": "2025-11-29"
+    },
+    {
+      "id": "c20ed409-9337-415e-85b4-6aead5d51722",
+      "title": "Lecture 15",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-15.pdf",
+      "date": "2025-12-06"
+    },
+    {
+      "id": "13198bcf-6c4a-4bce-b467-6d0096ff2d38",
+      "title": "Lecture 16",
+      "path": "documents/semester-2/worship-system-of-islam/lecture-16.pdf",
+      "date": "2025-12-13"
+    }
+  ],
+  "videos": []
+}

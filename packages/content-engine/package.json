@@ -1,0 +1,14 @@
+{
+  "name": "@notex/content-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@notex/content-schema": "workspace:*",
+    "yaml": "^2.6.0",
+    "zod": "^4.0.0"
+  }
+}

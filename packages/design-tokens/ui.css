@@ -1,0 +1,596 @@
+/* =========================================================
+   NoteX: the shared look
+   The colours (as meanings, light and dark), the fonts, the
+   type scale, and the few pieces every screen is built from.
+   The website and NoteX Studio both import this file, after
+   Tailwind, so a button or a card is described once and is
+   the same in both.
+
+   The rule it keeps: surfaces, borders and text are plain
+   greys. The brand's purple marks only what is chosen or
+   pressed (the main button, the open tab or page, a link,
+   keyboard focus). Colour otherwise belongs to the content:
+   a subject's own colour, its cover, the note being read.
+   ========================================================= */
+
+/* ---------- Tokens ---------- */
+
+:root {
+  color-scheme: light;
+
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --line: #e8e8ea;
+  --line-strong: #d4d4d8;
+
+  --fg: #171717;
+  --fg-2: #525252;
+  --fg-3: #737373;
+
+  /* The brand's purple, a shade deeper so text in it passes AA on white. */
+  --primary: #6a50e6;
+  --primary-hover: #5a40d6;
+  --primary-soft: #f1eefd;
+  --on-primary: #ffffff;
+  --success: #15803d;
+  --danger: #c62828;
+
+  --code-bg: #f6f6f7;
+  --header: 56px;
+
+  /* Motion: one curve for things arriving, one for things changing place. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --shadow-lift: 0 10px 24px -12px rgb(0 0 0 / 0.18), 0 2px 6px -2px rgb(0 0 0 / 0.06);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #141415;
+  --surface: #19191b;
+  --surface-2: #232325;
+  --line: #2a2a2d;
+  --line-strong: #3b3b3f;
+
+  --fg: #ededed;
+  --fg-2: #a1a1a6;
+  --fg-3: #8a8a90;
+
+  --primary: #a08ef6;
+  --primary-hover: #b2a3f8;
+  --primary-soft: #26233a;
+  --on-primary: #141415;
+  --success: #4cc38a;
+  --danger: #f2555a;
+
+  --code-bg: #111112;
+  --shadow-lift: 0 12px 28px -12px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.3);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+
+  --font-sans: "Inter Variable", "Vazirmatn Variable", system-ui, -apple-system,
+    "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Consolas,
+    monospace;
+}
+
+/*
+ * The type scale. Every size on a screen is one of these, so equal things
+ * look equal. Tailwind's own steps fill the rest: text-xs (12), text-sm (14),
+ * text-base (16), text-lg (18), text-xl (20).
+ */
+@theme {
+  /* 13px: a row's second line, a date, a count. */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.25rem;
+  /* 15px: a row's or a card's title. */
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+}
+
+/* ---------- Base ---------- */
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    scroll-padding-top: calc(var(--header) + 20px);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    line-height: 1.55;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 24%, transparent);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  kbd {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--bg);
+    padding: 0 6px;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+
+  /* Dari and Pashto get a face drawn for the script, and room between lines. */
+  [dir="rtl"],
+  :dir(rtl) {
+    font-family: "Vazirmatn Variable", var(--font-sans);
+    letter-spacing: 0;
+  }
+}
+
+/* ---------- The pieces ---------- */
+
+@layer components {
+  .wrap {
+    width: min(100% - 2 * clamp(16px, 4vw, 32px), 1080px);
+    margin-inline: auto;
+  }
+
+  /* A page's one heading. */
+  .page-title {
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  /* The line under a page's heading. */
+  .page-lede {
+    margin-top: 8px;
+    color: var(--fg-2);
+    text-wrap: pretty;
+  }
+
+  /* A section's heading inside a page. */
+  .section-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* A small label over a heading: "Studying now". Sentence case, quiet. */
+  .eyebrow {
+    color: var(--fg-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  /* A line icon: strokes, in the colour of the text around it. */
+  .line-icon {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .btn {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 0 16px;
+    color: var(--fg);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 0.15s var(--ease-out),
+      border-color 0.15s var(--ease-out),
+      transform 0.2s var(--ease-out);
+  }
+
+  .btn:hover {
+    background: var(--surface-2);
+  }
+
+  /* Pressed: everything that can be pressed gives a little under the finger. */
+  :is(.btn, .icon-btn):active:not(:disabled) {
+    transform: scale(0.96);
+    transition-duration: 0.08s;
+  }
+
+  .btn .line-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .btn-primary {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .btn-primary:hover {
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
+  }
+
+  .icon-btn {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--fg-2);
+    cursor: pointer;
+    transition:
+      border-color 0.15s var(--ease-out),
+      background-color 0.15s var(--ease-out),
+      transform 0.2s var(--ease-out);
+  }
+
+  .icon-btn:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+
+  /* A bordered box. As a link, the whole box is the link. */
+  .card {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    transition:
+      border-color 0.15s var(--ease-out),
+      background-color 0.15s var(--ease-out),
+      box-shadow 0.3s var(--ease-out),
+      transform 0.3s var(--ease-out);
+  }
+
+  :is(a, button).card:hover {
+    border-color: var(--line-strong);
+  }
+
+  /* A card that opens something lifts toward the pointer, and gives when pressed. */
+  @media (hover: hover) and (pointer: fine) {
+    :is(a, button).card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+    }
+  }
+
+  :is(a, button).card:active {
+    transform: translateY(0) scale(0.985);
+    box-shadow: none;
+    transition-duration: 0.08s;
+  }
+
+  /* A bordered list whose rows are separated by hairlines. */
+  .rows {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .rows > li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    transition: background-color 0.15s var(--ease-out);
+  }
+
+  :is(a, button).row:hover {
+    background: var(--surface-2);
+  }
+
+  :is(a, button).row:active {
+    background: var(--line);
+    transition-duration: 0.05s;
+  }
+
+  /*
+   * Which lecture a note is: NoteX's one signature. Always the same quiet
+   * monospaced label, in a column of its own, so a subject's notes read like
+   * the index of a binder. ("lecture 14" in the data still shows "Lecture 14".)
+   */
+  .lecture {
+    display: inline-block;
+    width: 7rem;
+    flex: none;
+    color: var(--fg-3);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+
+  .lecture::first-letter {
+    text-transform: uppercase;
+  }
+
+  /* A count beside a label: a plain number, not a pill. */
+  .count {
+    color: var(--fg-3);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A small status label: "Completed", "Draft", "Not uploaded". Quiet text in a hairline box. */
+  .badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0 6px;
+    color: var(--fg-2);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+
+  /* The one status that matters: the semester being studied now. */
+  .badge-primary {
+    border-color: color-mix(in srgb, var(--primary) 40%, var(--line));
+    color: var(--primary);
+  }
+
+  /* The square a subject's icon sits in, tinted with the subject's own colour. */
+  .icon-chip {
+    --tint: var(--accent, var(--fg-2));
+
+    display: grid;
+    flex: none;
+    place-items: center;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--tint) 12%, transparent);
+    color: var(--tint);
+  }
+
+  .icon-chip svg {
+    width: 50%;
+    height: 50%;
+  }
+
+  /* A file's kind ("PDF", "PPTX") where an icon would otherwise be. */
+  .file-kind {
+    display: grid;
+    width: 48px;
+    height: 36px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--fg-2);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+
+  /* Nothing here yet. */
+  .empty {
+    border: 1px dashed var(--line-strong);
+    border-radius: 12px;
+    padding: 40px 24px;
+    color: var(--fg-2);
+    text-align: center;
+  }
+
+  /* A title that travels between pages: its own block, so it moves as one. */
+  .morph {
+    display: block;
+    width: fit-content;
+    view-transition-class: title;
+  }
+
+  .theme-sun,
+  [data-theme="dark"] .theme-moon {
+    display: none;
+  }
+
+  [data-theme="dark"] .theme-sun {
+    display: block;
+  }
+
+  /* ---------- Tabs ---------- */
+
+  .tabs {
+    position: relative;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+
+  .tabs > button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    padding: 12px 16px;
+    color: var(--fg-2);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .tabs > button:hover {
+    color: var(--fg);
+  }
+
+  .tabs > [aria-selected="true"] {
+    border-bottom-color: var(--primary);
+    color: var(--fg);
+  }
+
+  .tabs > button:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /*
+   * Where a page's script measures its tabs (`data-ink` on .tabs, and a
+   * `.tab-ink` inside), the underline is one piece that slides from the tab
+   * left to the tab chosen, instead of jumping.
+   */
+  .tab-ink {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: var(--ink-width, 0);
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--primary);
+    transform: translateX(var(--ink-x, 0));
+    transition:
+      transform 0.38s var(--ease-out),
+      width 0.38s var(--ease-out);
+    pointer-events: none;
+  }
+
+  .tabs:not([data-ink]) > .tab-ink {
+    display: none;
+  }
+
+  .tabs[data-ink] > [aria-selected="true"] {
+    border-bottom-color: transparent;
+  }
+
+  /* The first measurement puts the underline in place without a slide. */
+  .tabs[data-ink="placing"] > .tab-ink {
+    transition: none;
+  }
+
+  /* A section opened by its tab rises into place. */
+  .sections[data-switched] > [data-panel] {
+    animation: panel-in 0.32s var(--ease-out) both;
+  }
+
+  .sections[data-active="notes"] > [data-panel]:not([data-panel="notes"]),
+  .sections[data-active="files"] > [data-panel]:not([data-panel="files"]),
+  .sections[data-active="videos"] > [data-panel]:not([data-panel="videos"]) {
+    display: none;
+  }
+
+  /* ---------- Search, and dialogs like it ---------- */
+
+  .dialog {
+    width: min(100% - 24px, 640px);
+    max-width: none;
+    max-height: none;
+    margin: 10vh auto auto;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    background: var(--surface);
+    padding: 0;
+    color: var(--fg);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.16);
+  }
+
+  .dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+
+  .dialog[open] {
+    animation: dialog-in 0.22s var(--ease-out);
+  }
+
+  .dialog[open]::backdrop {
+    animation: fade-in 0.22s ease-out;
+  }
+
+  .search-results a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+
+  .search-results li[aria-selected="true"] a,
+  .search-results a:hover {
+    background: var(--surface-2);
+  }
+
+  .search-results mark {
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    color: inherit;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

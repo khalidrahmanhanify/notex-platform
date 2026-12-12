@@ -1,0 +1,152 @@
+{
+  "id": "semester-3/advance-computer-networking",
+  "semesterId": "semester-3",
+  "name": "Advance Computer Networking",
+  "slug": "advance-computer-networking",
+  "teacher": "Mirwais Sherzad",
+  "room": "602",
+  "day": "Thursday",
+  "icon": "network",
+  "cover": "../../../assets/images/covers/advance-computer-networking.jpg",
+  "order": 6,
+  "visible": true,
+  "files": [
+    {
+      "id": "9a150b70-0c35-46a0-9806-9c924db567b2",
+      "title": "Course Policy",
+      "path": "documents/semester-3/advance-computer-networking/course-policy.pdf"
+    },
+    {
+      "id": "6ddc8c44-7b3a-4978-93db-f91cd18f6c10",
+      "title": "Slide 1",
+      "path": "documents/semester-3/advance-computer-networking/lecture-1.pdf",
+      "date": "2026-03-12"
+    },
+    {
+      "id": "0436232e-f754-41a8-9532-24f797e135d5",
+      "title": "Slide 2",
+      "path": "documents/semester-3/advance-computer-networking/lecture-2.pdf",
+      "date": "2026-03-19"
+    },
+    {
+      "id": "e34f32b7-5e9c-42b1-8b29-634cf0f3e110",
+      "title": "Slide 3",
+      "path": "documents/semester-3/advance-computer-networking/lecture-3.pdf",
+      "date": "2026-03-26"
+    },
+    {
+      "id": "0b2508b5-2493-4b19-9fd8-766451147ca6",
+      "title": "Slide 4",
+      "path": "documents/semester-3/advance-computer-networking/lecture-4.pdf",
+      "date": "2026-04-02"
+    },
+    {
+      "id": "4ed83994-187e-415c-b228-876d7c3b7391",
+      "title": "Slide 5",
+      "path": "documents/semester-3/advance-computer-networking/lecture-5.pdf",
+      "date": "2026-04-09"
+    },
+    {
+      "id": "fd613dfd-1ceb-467a-a9f2-c565dc2ad0f1",
+      "title": "Slide 6",
+      "path": "documents/semester-3/advance-computer-networking/lecture-6.pdf",
+      "date": "2026-04-16"
+    },
+    {
+      "id": "ebc10c21-da96-49c8-9983-ef127b129e00",
+      "title": "Slide 7",
+      "path": "documents/semester-3/advance-computer-networking/lecture-7.pdf",
+      "date": "2026-04-23"
+    },
+    {
+      "id": "ce9a1734-2ece-46e6-926b-f9880cf1d2c0",
+      "title": "Slide 8",
+      "path": "documents/semester-3/advance-computer-networking/lecture-8.pdf",
+      "date": "2026-05-28"
+    },
+    {
+      "id": "c8289e9c-4f4a-4621-9786-35bb3687aa67",
+      "title": "Slide 9",
+      "path": "documents/semester-3/advance-computer-networking/lecture-9.pdf",
+      "date": "2026-06-04"
+    },
+    {
+      "id": "41ad41d4-4a0b-42d6-8fb0-545108053a41",
+      "title": "Slide 10",
+      "path": "documents/semester-3/advance-computer-networking/lecture-10.pdf",
+      "date": "2026-06-11"
+    },
+    {
+      "id": "07e90a9e-0f23-4071-8049-a19d871df407",
+      "title": "Slide 11",
+      "path": "documents/semester-3/advance-computer-networking/lecture-11.pdf",
+      "date": "2026-06-18"
+    },
+    {
+      "id": "ae01e419-cc92-4cf2-b50b-5736fe158f9a",
+      "title": "Slide 12",
+      "path": "documents/semester-3/advance-computer-networking/lecture-12.pdf",
+      "date": "2026-06-25"
+    },
+    {
+      "id": "7d3fbdd2-ffad-431f-a5cb-7786d6cdb613",
+      "title": "Slide 13",
+      "path": "documents/semester-3/advance-computer-networking/lecture-13.pdf",
+      "date": "2026-07-02"
+    },
+    {
+      "id": "b4c00b8f-321d-471e-a44e-a1c8e3e3d2e7",
+      "title": "Slide 14",
+      "path": "documents/semester-3/advance-computer-networking/lecture-14.pdf",
+      "date": "2026-07-09"
+    },
+    {
+      "id": "4f92990f-f1db-4780-b964-dcac141b4c6b",
+      "title": "Slide 15",
+      "path": "documents/semester-3/advance-computer-networking/lecture-15.pdf",
+      "date": "2026-07-16"
+    }
+  ],
+  "videos": [
+    {
+      "id": "311c0703-334f-4af5-b3ce-af5894f18640",
+      "title": "Basic Commands of Switch and Router",
+      "youtubeId": "EHG8K_dbdRQ"
+    },
+    {
+      "id": "a2b37bba-9332-4e2a-b438-aa99ed34f371",
+      "title": "Basic Commands of Switches and Routers (Teacher)",
+      "youtubeId": "IKEq94WDcy4"
+    },
+    {
+      "id": "79a93f7d-a5f2-4f8a-88e2-47e8856ab6c4",
+      "title": "Static Routing in Practice",
+      "youtubeId": "8_RA2aCBwK8"
+    },
+    {
+      "id": "4d1bb850-874a-4f99-a104-295d8dbe1167",
+      "title": "Direct Routing in Practice",
+      "youtubeId": "wNZDQkJnM9o"
+    },
+    {
+      "id": "35dd1b2c-a25c-46b3-bf19-cc988c518336",
+      "title": "Static Routing Practice (Class Work)",
+      "youtubeId": "FHkTOMz_y2Y"
+    },
+    {
+      "id": "0fc1eb09-287d-4c54-bfff-fda4786515e6",
+      "title": "RIPv2 In Practice",
+      "youtubeId": "XpwyNA67WGM"
+    },
+    {
+      "id": "c2021557-3ff6-406f-846a-1eddf513ff8a",
+      "title": "OSPF Single Area",
+      "youtubeId": "AP6Tf3ZsmPM"
+    },
+    {
+      "id": "d6b94a5d-c282-4b1f-ba68-2c6c3af29a2b",
+      "title": "Inter-vlan Routing",
+      "youtubeId": "Rn5VP9fennM"
+    }
+  ]
+}

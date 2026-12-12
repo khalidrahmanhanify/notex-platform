@@ -1,0 +1,118 @@
+{
+  "id": "semester-3/ethical-system-of-islam",
+  "semesterId": "semester-3",
+  "name": "Ethical System of Islam",
+  "slug": "ethical-system-of-islam",
+  "teacher": "Lutfullah Hamidi",
+  "room": "502",
+  "day": "Monday",
+  "icon": "heart",
+  "cover": "../../../assets/images/covers/ethical-system-of-islam.jpg",
+  "order": 3,
+  "visible": true,
+  "files": [
+    {
+      "id": "3bfda4a7-1553-428c-9da9-0ec202f3223c",
+      "title": "Course Policy Not Found",
+      "path": "documents/#",
+      "date": "2025-08-11"
+    },
+    {
+      "id": "78f2fde6-c591-4344-98f1-e02c23d6a01d",
+      "title": "Slide 1",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-1.pdf",
+      "date": "2026-03-09"
+    },
+    {
+      "id": "0b44d200-1eab-430a-af07-3eec7b2d100b",
+      "title": "Slide 2",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-2.pdf",
+      "date": "2026-03-16"
+    },
+    {
+      "id": "cc42de13-4ba3-4fc3-a0cf-e04256d0f895",
+      "title": "Slide 3",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-3.pdf",
+      "date": "2026-03-23"
+    },
+    {
+      "id": "d0329d81-9cd1-4cb2-b7d1-e8019a9c53d0",
+      "title": "Slide 4",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-4.pdf",
+      "date": "2026-03-30"
+    },
+    {
+      "id": "699841cd-b87a-4175-8c9e-b8c9978c8ab5",
+      "title": "Slide 5",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-5.pdf",
+      "date": "2026-04-06"
+    },
+    {
+      "id": "9fd677b4-e2d4-4b36-86f4-3c4d0f90c7df",
+      "title": "Slide 6",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-6.pdf",
+      "date": "2026-04-13"
+    },
+    {
+      "id": "7b7bb92f-1b37-452e-a722-b196b25c2ce4",
+      "title": "Slide 7",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-7.pdf",
+      "date": "2026-04-20"
+    },
+    {
+      "id": "ab181be2-fa59-4ff1-b757-89fc0d45d8bd",
+      "title": "Slide 8",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-8.pdf",
+      "date": "2026-04-27"
+    },
+    {
+      "id": "1dc2e209-f402-46a4-93cc-10c04289e479",
+      "title": "Slide 9",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-9.pdf",
+      "date": "2026-05-04"
+    },
+    {
+      "id": "036318ee-9c31-4983-a006-285e21517d64",
+      "title": "Slide 10",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-10.pdf",
+      "date": "2026-05-11"
+    },
+    {
+      "id": "1bfb48f2-7808-437f-8406-71908e8217da",
+      "title": "Slide 11",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-11.pdf",
+      "date": "2026-05-18"
+    },
+    {
+      "id": "c48a3282-eed3-4565-a6ea-87479ebdf9c1",
+      "title": "Slide 12",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-12.pdf",
+      "date": "2026-05-25"
+    },
+    {
+      "id": "0ad3c276-1130-49ef-be5e-98c704388f97",
+      "title": "Slide 13",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-13.pdf",
+      "date": "2026-06-01"
+    },
+    {
+      "id": "d2f7a92e-a7b9-45c3-ad21-3af6c216dce0",
+      "title": "Slide 14",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-14.pdf",
+      "date": "2026-06-08"
+    },
+    {
+      "id": "55217502-9bdc-4b47-b1dc-584535964560",
+      "title": "Slide 15",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-15.pdf",
+      "date": "2026-06-15"
+    },
+    {
+      "id": "f9881006-3101-42ae-a5ae-029ec3dcf048",
+      "title": "Slide 16",
+      "path": "documents/semester-3/ethical-system-of-islam/lecture-16.pdf",
+      "date": "2026-06-22"
+    }
+  ],
+  "videos": []
+}

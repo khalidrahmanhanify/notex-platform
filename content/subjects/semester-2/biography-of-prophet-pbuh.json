@@ -1,0 +1,111 @@
+{
+  "id": "semester-2/biography-of-prophet-pbuh",
+  "semesterId": "semester-2",
+  "name": "Biography of Prophet PBUH",
+  "slug": "biography-of-prophet-pbuh",
+  "teacher": "Abdulhaq Haqyar",
+  "room": "306",
+  "day": "Saturday",
+  "icon": "biography",
+  "cover": "../../../assets/images/covers/biography-of-prophet-pbuh.jpg",
+  "order": 1,
+  "visible": true,
+  "files": [
+    {
+      "id": "a52c5e88-0579-4899-b2d7-fc198debfe69",
+      "title": "Course Policy",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/course-policy.pdf"
+    },
+    {
+      "id": "f8903477-70ee-4e52-a873-4c3d2927759d",
+      "title": "Lecture 1",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-1.pdf",
+      "date": "2025-08-16"
+    },
+    {
+      "id": "4d6cd7e9-99b4-4f52-b7ba-63dc55a5fa38",
+      "title": "Lecture 2",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-2.pdf",
+      "date": "2025-08-23"
+    },
+    {
+      "id": "919e8834-76b3-42fe-b80c-52ca5f2290dd",
+      "title": "Lecture 3",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-3.pdf",
+      "date": "2025-08-30"
+    },
+    {
+      "id": "493726aa-b903-4942-8146-d89047862a3c",
+      "title": "Lecture 4",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-4.pdf",
+      "date": "2025-09-06"
+    },
+    {
+      "id": "ea8938ca-18b4-4104-a60f-74d67d68c19b",
+      "title": "Lecture 5",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-5.pdf",
+      "date": "2025-09-13"
+    },
+    {
+      "id": "5b7fe83a-892b-433e-b3da-b8e2a5d27d3b",
+      "title": "Lecture 6",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-6.pptx",
+      "date": "2025-09-20"
+    },
+    {
+      "id": "af19ae05-e6ca-4a88-81a3-cf3bddb118e7",
+      "title": "Lecture 8",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-8.pptx",
+      "date": "2025-10-04"
+    },
+    {
+      "id": "dbfcef8a-2375-4af0-b58e-b2693c723fe7",
+      "title": "Lecture 9",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-9.pdf",
+      "date": "2025-10-25"
+    },
+    {
+      "id": "82fc26e9-a778-4953-89ec-cf1e839ba1c6",
+      "title": "Lecture 10",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-10.pdf",
+      "date": "2025-11-01"
+    },
+    {
+      "id": "517e3786-6676-42ca-a2e8-ce3c3d6b6e70",
+      "title": "Lecture 11",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-11.pdf",
+      "date": "2025-11-08"
+    },
+    {
+      "id": "ff4471cb-ba68-473d-bd87-65452bfbd870",
+      "title": "Lecture 12",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-12.pdf",
+      "date": "2025-11-15"
+    },
+    {
+      "id": "2d930faa-9261-4fb6-9dac-af1a48a7157a",
+      "title": "Lecture 13",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-13.pdf",
+      "date": "2025-11-22"
+    },
+    {
+      "id": "b0a8a206-231b-43ed-8c55-886058aa1aad",
+      "title": "Lecture 14",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-14.pdf",
+      "date": "2025-11-29"
+    },
+    {
+      "id": "720ba1d8-21d7-4b69-aa16-7cbe854354b6",
+      "title": "Lecture 15",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-15.pdf",
+      "date": "2025-12-06"
+    },
+    {
+      "id": "d97425d5-42c9-40e1-80ea-7a857cae4ba2",
+      "title": "Lecture 16",
+      "path": "documents/semester-2/biography-of-prophet-pbuh/lecture-16.pdf",
+      "date": "2025-12-13"
+    }
+  ],
+  "videos": []
+}

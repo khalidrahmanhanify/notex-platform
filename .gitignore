@@ -1,0 +1,27 @@
+node_modules/
+dist/
+dist-electron/
+.astro/
+
+# NoteX Studio's installer, made by `npm run dist`: published as a GitHub release, not in the code.
+apps/studio/release/
+
+# Copied from assets/documents before every dev run and build (scripts/build/sync-assets.ts).
+apps/web/public/materials/
+
+# Private to this computer: never published.
+.notex/
+.notex-trash/
+.env
+.env.*
+
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+.idea/
+
+# Editors and tools
+.vscode/
+.impeccable/
+*.log
+Thumbs.db

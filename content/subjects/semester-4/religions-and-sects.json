@@ -1,0 +1,82 @@
+{
+  "id": "semester-4/religions-and-sects",
+  "semesterId": "semester-4",
+  "name": "Religions and Sects",
+  "slug": "religions-and-sects",
+  "teacher": "Lutfullah Hamidi",
+  "room": "502",
+  "day": "Sunday",
+  "icon": "moon",
+  "accentColor": "#7960EF",
+  "cover": "../../../assets/images/covers/religions-and-sects.png",
+  "order": 2,
+  "visible": true,
+  "files": [
+    {
+      "id": "cf767804-fb92-4f19-aa6c-11170035e98f",
+      "title": "Course Policy",
+      "path": "documents/semester-4/religions-and-sects/course-policy.pdf"
+    },
+    {
+      "id": "215141ca-46c8-49c2-b1eb-f42b00ec051a",
+      "title": "Lecture 1",
+      "path": "documents/semester-4/religions-and-sects/lecture-1.pdf",
+      "date": "2026-08-23"
+    },
+    {
+      "id": "6c168dfd-d627-4fd4-b12c-bda0f8445563",
+      "title": "Lecture 2",
+      "path": "documents/semester-4/religions-and-sects/lecture-2.pdf",
+      "date": "2026-08-30"
+    },
+    {
+      "id": "9972e559-e4d5-481c-ae61-62bfdc543c0b",
+      "title": "Lecture 3",
+      "path": "documents/semester-4/religions-and-sects/lecture-3.pdf",
+      "date": "2026-09-06"
+    },
+    {
+      "id": "f35f6915-94e1-4387-8fe7-b8e6bd5375c8",
+      "title": "Lecture 4",
+      "path": "documents/semester-4/religions-and-sects/lecture-4.pdf",
+      "date": "2026-09-13"
+    },
+    {
+      "id": "d6321993-0a47-4d8e-91f9-e5fb83ff908a",
+      "title": "Lecture 5",
+      "path": "documents/semester-4/religions-and-sects/lecture-5.pdf",
+      "date": "2026-09-20"
+    },
+    {
+      "id": "2998cdbc-3bd6-4f56-82b1-be2854835f89",
+      "title": "Lecture 6",
+      "path": "documents/semester-4/religions-and-sects/lecture-6.pdf",
+      "date": "2026-09-27"
+    },
+    {
+      "id": "3fb81ccd-27ca-415a-920d-a77b20cd774b",
+      "title": "Lecture 7",
+      "path": "documents/semester-4/religions-and-sects/lecture-7.pdf",
+      "date": "2026-10-04"
+    },
+    {
+      "id": "221b3620-095b-4fc0-b2d9-44331eb84d90",
+      "title": "Lecture 8",
+      "path": "documents/semester-4/religions-and-sects/lecture-8.pdf",
+      "date": "2026-10-11"
+    },
+    {
+      "id": "79c3a735-12fb-4d3d-b2fe-0f9fe6c13a10",
+      "title": "Lecture 9",
+      "path": "documents/semester-4/religions-and-sects/lecture-9.pdf",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "a4038c68-d953-4344-884a-4fd4040e9502",
+      "title": "Lecture 10",
+      "path": "documents/semester-4/religions-and-sects/lecture-10.pdf",
+      "date": "2026-11-15"
+    }
+  ],
+  "videos": []
+}

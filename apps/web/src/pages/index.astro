@@ -1,0 +1,96 @@
+---
+/**
+ * The first page answers three questions and stops: what is this, what am I
+ * studying now, and where is everything else.
+ */
+import Base from "@/layouts/Base.astro";
+import Journey from "@/components/Journey.astro";
+import NoteRow from "@/components/NoteRow.astro";
+import SubjectTile from "@/components/SubjectTile.astro";
+import { getLibrary, semesterHref } from "@/lib/library";
+
+const library = await getLibrary();
+const { current } = library;
+const currentSubjects = current ? library.subjectsOf(current) : [];
+const latest = library.latest.slice(0, 5);
+---
+
+<Base>
+  <div class="wrap">
+    <!--
+      Says what is here. The tagline ("Learn. Organize. Share.") stays in the
+      tab title and the footer; as a headline it could belong to anything, so
+      the first thing read is what the site holds.
+    -->
+    <section class="stagger pt-12 pb-12 sm:pt-20">
+      <h1 class="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.05] font-medium tracking-[-0.025em] text-balance">
+        Lecture notes, slides and videos
+      </h1>
+      <p class="mt-4 max-w-xl text-lg text-fg-2 text-pretty">From my university courses, organised by semester and subject</p>
+
+      <button
+        type="button"
+        data-search-open
+        class="mt-8 flex h-12 w-full max-w-xl cursor-pointer items-center gap-3 rounded-lg border border-line-strong bg-surface px-4 text-start text-fg-3 transition-colors hover:border-fg-3 hover:text-fg-2"
+      >
+        <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <span class="flex-1">Search notes</span>
+        <kbd class="max-sm:hidden">Ctrl K</kbd>
+      </button>
+    </section>
+
+    {
+      current && currentSubjects.length > 0 && (
+        <section class="pb-12" aria-labelledby="now-title">
+          <div class="mb-4 flex items-end justify-between gap-4">
+            <div>
+              <p class="eyebrow">Studying now</p>
+              <h2 id="now-title" class="section-title">
+                {current.name}
+              </h2>
+            </div>
+            <a href={semesterHref(current)} class="flex flex-none items-center gap-1 text-sm font-medium text-primary hover:underline hover:underline-offset-4">
+              Open semester
+              <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </a>
+          </div>
+
+          <ul class="stagger grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
+            {currentSubjects.map((subject) => (
+              <li>
+                <SubjectTile subject={subject} notes={library.notesOf(subject).length} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      latest.length > 0 && (
+        <section class="pb-12" aria-labelledby="latest-title">
+          <h2 id="latest-title" class="section-title mb-4">
+            Latest notes
+          </h2>
+          <ul class="rows stagger">
+            {latest.map((note) => (
+              <li>
+                <NoteRow note={note} context={library.subject(note.data.subjectId)?.name} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section aria-labelledby="journey-title">
+      <h2 id="journey-title" class="section-title mb-4">All semesters</h2>
+      <Journey />
+    </section>
+  </div>
+</Base>

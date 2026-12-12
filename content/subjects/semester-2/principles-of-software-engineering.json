@@ -1,0 +1,63 @@
+{
+  "id": "semester-2/principles-of-software-engineering",
+  "semesterId": "semester-2",
+  "name": "Principles of Software Engineering",
+  "slug": "principles-of-software-engineering",
+  "teacher": "Mashal Rokhan",
+  "room": "402",
+  "day": "Sunday",
+  "icon": "principles-of-software-engineering",
+  "cover": "../../../assets/images/covers/principles-of-software-engineering.jpg",
+  "order": 3,
+  "visible": true,
+  "files": [
+    {
+      "id": "c5e33c0b-39fe-4df7-8b68-273ae63db5df",
+      "title": "Course Policy",
+      "path": "documents/semester-2/principles-of-software-engineering/course-policy.pdf"
+    },
+    {
+      "id": "547bd3b3-8d35-4703-bdcb-1715154526ed",
+      "title": "Lecture 1 & 2",
+      "path": "documents/semester-2/principles-of-software-engineering/lecture-1-and-2.pdf",
+      "date": "2025-08-10"
+    },
+    {
+      "id": "7de9cef4-5246-43f8-817d-cdfb0ac18baa",
+      "title": "Lecture 3 & 4",
+      "path": "documents/semester-2/principles-of-software-engineering/lecture-3-and-4.pdf",
+      "date": "2025-08-24"
+    },
+    {
+      "id": "19d4e449-4c29-4a9b-918b-84754d58f550",
+      "title": "Lecture 5 & 6",
+      "path": "documents/semester-2/principles-of-software-engineering/lecture-5-6.pdf",
+      "date": "2025-09-07"
+    },
+    {
+      "id": "cc3dba08-90c3-49a5-b7ca-6426cf39f15a",
+      "title": "Lecture 7 - 12",
+      "path": "documents/semester-2/principles-of-software-engineering/lecture-7-12.pdf",
+      "date": "2025-09-21"
+    },
+    {
+      "id": "573a75b7-6c33-496f-b4e0-3f76d5a2abdc",
+      "title": "Lecture 13 & 14",
+      "path": "documents/semester-2/principles-of-software-engineering/lecture-13-14.pdf",
+      "date": "2025-11-23"
+    },
+    {
+      "id": "55ccca36-3797-4ef0-9313-2e3d10c328fc",
+      "title": "Lecture 15",
+      "path": "documents/semester-2/principles-of-software-engineering/lecture-15.pdf",
+      "date": "2025-12-07"
+    },
+    {
+      "id": "5ec1f81a-897c-4abf-b803-70ae3d5eacca",
+      "title": "Lecture 16",
+      "path": "documents/semester-2/principles-of-software-engineering/lecture-16.pdf",
+      "date": "2025-12-14"
+    }
+  ],
+  "videos": []
+}

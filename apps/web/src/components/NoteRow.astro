@@ -1,0 +1,30 @@
+---
+import { formatDate, noteHref, noteMorph, type Note } from "@/lib/library";
+
+interface Props {
+  note: Note;
+  /** Shown under the title instead of the note's description: its subject, on a mixed list. */
+  context?: string;
+}
+
+const { note, context } = Astro.props;
+const { data } = note;
+---
+
+<a class="row max-sm:flex-col max-sm:items-start max-sm:gap-1" href={noteHref(data)}>
+  <span class="lecture">{data.lectureLabel}</span>
+
+  <!-- Titles may be Dari or English: each finds its own direction. -->
+  <span class="flex min-w-0 flex-1 flex-col max-sm:self-stretch">
+    <span class="morph max-w-full text-body font-medium" dir="auto" data-morph={noteMorph(data)}>
+      {data.title}
+    </span>
+    <span class="truncate text-meta text-fg-3" dir="auto">
+      {context ?? data.description}
+    </span>
+  </span>
+
+  <time class="flex-none text-meta text-fg-3 tabular-nums max-sm:hidden" datetime={data.lectureDate}>
+    {formatDate(data.lectureDate, "short")}
+  </time>
+</a>

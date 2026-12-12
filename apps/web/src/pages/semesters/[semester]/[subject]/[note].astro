@@ -1,0 +1,628 @@
+---
+import "katex/dist/katex.min.css";
+import type { GetStaticPaths } from "astro";
+import { render } from "astro:content";
+import Base from "@/layouts/Base.astro";
+import {
+  formatDate,
+  getLibrary,
+  isRtl,
+  noteHref,
+  noteMorph,
+  readingMinutes,
+  semesterHref,
+  subjectHref,
+  type Note,
+} from "@/lib/library";
+
+export const getStaticPaths = (async () => {
+  const library = await getLibrary();
+
+  return library.notes.map((note) => {
+    const subject = library.subject(note.data.subjectId)!;
+
+    // Its neighbours, in the order the subject's page lists them.
+    const siblings = library.notesOf(subject);
+    const at = siblings.findIndex((sibling) => sibling.data.id === note.data.id);
+
+    return {
+      params: {
+        semester: subject.semesterId,
+        subject: subject.slug,
+        note: note.data.slug,
+      },
+      props: { note, previous: siblings[at - 1], next: siblings[at + 1] },
+    };
+  });
+}) satisfies GetStaticPaths;
+
+interface Props {
+  note: Note;
+  previous?: Note;
+  next?: Note;
+}
+
+const { note, previous, next } = Astro.props;
+const { data } = note;
+
+const library = await getLibrary();
+const subject = library.subject(data.subjectId)!;
+const semester = library.semester(subject.semesterId)!;
+
+const { Content, headings } = await render(note.entry as never);
+
+/* The note's main sections: what "On this page" lists. */
+const outline = headings.filter((heading) => heading.depth === 2);
+const direction = isRtl(data.language) ? "rtl" : "ltr";
+---
+
+<Base
+  title={data.title}
+  description={data.description}
+  crumbs={[
+    { label: "Semesters", href: "/semesters" },
+    { label: semester.name, href: semesterHref(semester) },
+    { label: subject.name, href: subjectHref(subject) },
+  ]}
+  current={data.lectureLabel}
+  section="semesters"
+>
+  <div
+    class:list={[
+      "wrap pt-6",
+      outline.length > 1
+        ? "lg:grid lg:grid-cols-[minmax(0,760px)_220px] lg:justify-between lg:gap-12"
+        : "max-w-[780px]!",
+    ]}
+  >
+    <div class="min-w-0">
+      <header class="mb-8 border-b border-line pb-6" data-pagefind-body>
+        <p class="no-print mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-3">
+          <span class="lecture w-auto">{data.lectureLabel}</span>
+          <time datetime={data.lectureDate}>{formatDate(data.lectureDate)}</time>
+          <span aria-hidden="true">·</span>
+          <span>{readingMinutes(note.body)} min read</span>
+        </p>
+
+        <h1
+          class="morph page-title leading-[1.25]"
+          dir="auto"
+          data-morph={noteMorph(data)}
+          data-pagefind-meta="title"
+        >
+          {data.title}
+        </h1>
+
+        <span hidden data-pagefind-meta="kind">Note</span>
+
+        <div class="no-print mt-5 flex flex-wrap gap-2">
+          <button class="btn" type="button" data-print>
+            <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path>
+            </svg>
+            Save as PDF
+          </button>
+          <button class="btn" type="button" data-copy-link>
+            <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>
+            </svg>
+            <span>Copy link</span>
+          </button>
+        </div>
+      </header>
+
+      {
+        outline.length > 1 && (
+          <details class="no-print mb-8 rounded-xl border border-line bg-surface lg:hidden">
+            <summary class="cursor-pointer px-4 py-3 text-sm font-medium">On this page</summary>
+            <ol class="list-decimal px-4 pb-3 ps-9 text-sm text-fg-3">
+              {outline.map((heading) => (
+                <li class="py-0.5">
+                  <a href={`#${heading.slug}`} data-toc-link dir="auto" class="text-fg-2 hover:text-fg hover:underline hover:underline-offset-4 aria-[current]:text-fg">
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )
+      }
+
+      <article class="prose" dir={direction} lang={data.language} data-pagefind-body>
+        <Content />
+      </article>
+
+      {
+        (previous || next) && (
+          <nav class="no-print mt-12 grid gap-3 border-t border-line pt-6 sm:grid-cols-2" aria-label="More lectures">
+            {previous ? (
+              <a class="card flex min-w-0 flex-col gap-1 p-4" href={noteHref(previous.data)} rel="prev">
+                <span class="text-xs text-fg-3">← Previous · {previous.data.lectureLabel}</span>
+                <span class="line-clamp-2 text-body font-medium" dir="auto">{previous.data.title}</span>
+              </a>
+            ) : (
+              <span class="max-sm:hidden" />
+            )}
+
+            {next && (
+              <a class="card flex min-w-0 flex-col gap-1 p-4 sm:items-end sm:text-end" href={noteHref(next.data)} rel="next">
+                <span class="text-xs text-fg-3">Next · {next.data.lectureLabel} →</span>
+                <span class="line-clamp-2 text-body font-medium" dir="auto">{next.data.title}</span>
+              </a>
+            )}
+          </nav>
+        )
+      }
+    </div>
+
+    {
+      outline.length > 1 && (
+        <aside
+          class="no-print sticky top-[calc(var(--header)+24px)] hidden max-h-[calc(100vh-var(--header)-48px)] self-start overflow-y-auto lg:block"
+          aria-label="On this page"
+        >
+          <p class="mb-3 text-meta font-medium">On this page</p>
+          <!--
+            The rail beside the list: the part above the section being read is
+            inked in (how far through the note), and the marker sits on the
+            section itself. The script moves both.
+          -->
+          <div class="toc-track" data-toc-track>
+            <span class="toc-progress" data-toc-progress aria-hidden="true"></span>
+            <span class="toc-marker" data-toc-marker aria-hidden="true"></span>
+            <ol>
+              {outline.map((heading) => (
+                <li>
+                  <a href={`#${heading.slug}`} data-toc-link dir="auto" class="toc-link">
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  const COPY =
+    '<svg class="line-icon size-[15px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></svg>';
+  const COPIED =
+    '<svg class="line-icon size-[15px]" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  async function copyText(text: string) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fall through to the old way.
+      }
+    }
+
+    // For pages served over plain HTTP, where the clipboard API isn't offered.
+    const scratch = document.createElement("textarea");
+
+    scratch.value = text;
+    scratch.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+    document.body.append(scratch);
+    scratch.select();
+
+    let copied = false;
+
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    }
+
+    scratch.remove();
+    return copied;
+  }
+
+  /* Gives every code block on the page a button that copies it. */
+  function addCopyButtons() {
+    document.querySelectorAll<HTMLElement>(".prose .astro-code").forEach((block) => {
+      if (block.querySelector(".copy-code")) return;
+
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "copy-code";
+      button.setAttribute("aria-label", "Copy code");
+      button.innerHTML = COPY;
+      block.append(button);
+
+      button.addEventListener("click", async () => {
+        const code = block.querySelector("code")?.textContent ?? "";
+        if (!code || !(await copyText(code))) return;
+
+        button.classList.add("copied");
+        button.innerHTML = COPIED;
+
+        setTimeout(() => {
+          button.classList.remove("copied");
+          button.innerHTML = COPY;
+        }, 2000);
+      });
+    });
+  }
+
+  /* =========================================================
+     "On this page": which section is being read, and going to one
+     ========================================================= */
+
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  interface Outline {
+    /** The sections' headings, in page order. */
+    headings: HTMLElement[];
+    /** Every outline link to each heading: the side list's and the phone list's. */
+    links: Map<string, HTMLAnchorElement[]>;
+    /** The side list's link to each heading: what the marker sits on. */
+    side: Map<string, HTMLAnchorElement>;
+    marker: HTMLElement | null;
+    progress: HTMLElement | null;
+    current: string | null;
+    /**
+     * A heading gone to from the outline stays marked while the page rests
+     * where it was taken: near the end of a note the last sections can't
+     * scroll all the way up, and the one asked for is still the right answer.
+     */
+    pinned: { id: string; y: number } | null;
+  }
+
+  /** The outline of the page being shown, or null on a page without one. */
+  let outline: Outline | null = null;
+
+  /** Where a heading comes to rest: just under the bar, as the CSS says. */
+  const landing = () =>
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+
+  const idOf = (link: HTMLAnchorElement) => decodeURIComponent(link.hash.slice(1));
+
+  /** The section being read: the last whose heading has reached the bar. */
+  function sectionInView(headings: HTMLElement[]) {
+    const line = landing() + 24;
+    let current = headings[0];
+
+    for (const heading of headings) {
+      if (heading.getBoundingClientRect().top > line) break;
+      current = heading;
+    }
+
+    // At the very end of the page the last sections can't reach the bar:
+    // there, the last heading on screen is the one being read.
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {
+      const shown = headings.filter((heading) => heading.getBoundingClientRect().top < innerHeight - 80);
+      current = shown.at(-1) ?? current;
+    }
+
+    return current;
+  }
+
+  /** Where a link sits in the rail, and how tall it is. */
+  const placeOf = (link: HTMLElement) => ({ top: link.offsetTop, height: link.offsetHeight });
+
+  const shape = ({ top, height }: { top: number; height: number }) =>
+    `translateY(${top}px) scaleY(${height})`;
+
+  /** Where the marker is drawn right now, even halfway through a move. */
+  function markerNow(marker: HTMLElement) {
+    const matrix = new DOMMatrix(getComputedStyle(marker).transform);
+    return { top: matrix.f, height: matrix.d };
+  }
+
+  /**
+   * Moves the marker to the section being read. On the way it stretches:
+   * its leading end reaches the new section first and the other end follows,
+   * so the eye is led from where you were to where you are.
+   */
+  function drawMarker(animate: boolean) {
+    if (!outline?.marker) return;
+
+    const { marker, progress } = outline;
+    const link = outline.current ? outline.side.get(outline.current) : undefined;
+
+    if (!link) {
+      marker.style.opacity = "0";
+      return;
+    }
+
+    const to = placeOf(link);
+    const wasShown = marker.style.opacity === "1";
+    const from = markerNow(marker);
+
+    marker.getAnimations().forEach((animation) => animation.cancel());
+    marker.style.transform = shape(to);
+    marker.style.opacity = "1";
+
+    // The rail is inked down to the top of the section being read.
+    if (progress) {
+      progress.style.transition = animate ? "" : "none";
+      progress.style.transform = `scaleY(${to.top})`;
+    }
+
+    if (!animate || !wasShown || reducedMotion.matches || from.height <= 0) return;
+
+    const top = Math.min(from.top, to.top);
+    const stretch = { top, height: Math.max(from.top + from.height, to.top + to.height) - top };
+
+    // The leading end travels first (40% of the time), then the other end
+    // catches up and settles.
+    marker.animate(
+      [
+        { transform: shape(from), easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+        { transform: shape(stretch), offset: 0.4, easing: EASE },
+        { transform: shape(to) },
+      ],
+      { duration: 600 },
+    );
+  }
+
+  /** Keeps the marked link in sight when the side list is taller than the screen. */
+  function revealInList(link: HTMLElement) {
+    const list = link.closest("aside");
+    if (!list || list.scrollHeight <= list.clientHeight) return;
+
+    const box = list.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    const room = 32;
+
+    if (item.top < box.top + room) list.scrollTop -= box.top + room - item.top;
+    else if (item.bottom > box.bottom - room) list.scrollTop += item.bottom - (box.bottom - room);
+  }
+
+  /** Marks a section as the one being read, in both lists. */
+  function mark(id: string | null, animate = true) {
+    if (!outline || id === outline.current) return;
+
+    outline.current = id;
+
+    const order = outline.headings.map((heading) => heading.id);
+    const at = id ? order.indexOf(id) : -1;
+
+    for (const [key, links] of outline.links) {
+      for (const link of links) {
+        if (key === id) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+
+        // Sections already passed read a shade darker than those to come.
+        link.toggleAttribute("data-read", order.indexOf(key) < at);
+      }
+    }
+
+    drawMarker(animate);
+
+    const side = id ? outline.side.get(id) : undefined;
+    if (side) revealInList(side);
+  }
+
+  /** Underlines a heading for a moment, so the eye finds where it landed. */
+  function flash(heading: HTMLElement) {
+    if (reducedMotion.matches) return;
+
+    heading.classList.remove("is-arrived");
+    void heading.offsetWidth; // so the same heading can be flashed twice in a row
+    heading.classList.add("is-arrived");
+    heading.addEventListener("animationend", () => heading.classList.remove("is-arrived"), { once: true });
+  }
+
+  /* ---------- Going to a section ---------- */
+
+  /** The glide in progress, if any. */
+  let glide: { stop(): void } | null = null;
+
+  function stopScrolling() {
+    glide?.stop();
+    glide = null;
+  }
+
+  /**
+   * Glides to a heading. The time grows with the distance but stays short, and
+   * the motion starts at once and settles gently. Turning the wheel, touching
+   * the screen or pressing a key takes the page back.
+   */
+  function goTo(heading: HTMLElement) {
+    stopScrolling();
+
+    const start = scrollY;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const end = Math.round(Math.min(max, Math.max(0, start + heading.getBoundingClientRect().top - landing())));
+    const distance = end - start;
+
+    const arrive = () => {
+      if (outline) outline.pinned = { id: heading.id, y: scrollY };
+
+      // For keyboards and screen readers, the reading carries on from here.
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      flash(heading);
+    };
+
+    if (reducedMotion.matches || Math.abs(distance) < 2) {
+      scrollTo(0, end);
+      arrive();
+      return;
+    }
+
+    const duration = Math.min(900, Math.max(340, Math.sqrt(Math.abs(distance)) * 14));
+    const began = performance.now();
+    const ease = (t: number) => 1 - Math.pow(1 - t, 4);
+
+    let frame = 0;
+    let timer = 0;
+
+    const own = {
+      stop() {
+        cancelAnimationFrame(frame);
+        clearTimeout(timer);
+      },
+    };
+
+    const finish = () => {
+      if (glide !== own) return;
+
+      stopScrolling();
+      scrollTo(0, end);
+      arrive();
+    };
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - began) / duration);
+
+      scrollTo(0, start + distance * ease(t));
+
+      if (t < 1) frame = requestAnimationFrame(step);
+      else finish();
+    };
+
+    glide = own;
+    frame = requestAnimationFrame(step);
+    // Frames stop coming in a tab that isn't being looked at: get there anyway.
+    timer = window.setTimeout(finish, duration + 300);
+  }
+
+  /** Reads the page's outline. Called on every page, with or without one. */
+  function setUpOutline() {
+    stopScrolling();
+
+    const all = [...document.querySelectorAll<HTMLAnchorElement>("a[data-toc-link]")];
+
+    if (all.length === 0) {
+      outline = null;
+      return;
+    }
+
+    const track = document.querySelector<HTMLElement>("[data-toc-track]");
+    const links = new Map<string, HTMLAnchorElement[]>();
+
+    for (const link of all) {
+      const id = idOf(link);
+      links.set(id, [...(links.get(id) ?? []), link]);
+    }
+
+    const headings = [...links.keys()]
+      .map((id) => document.getElementById(id))
+      .filter((heading): heading is HTMLElement => heading != null);
+
+    if (headings.length === 0) {
+      outline = null;
+      return;
+    }
+
+    outline = {
+      headings,
+      links,
+      side: new Map(
+        [...(track?.querySelectorAll<HTMLAnchorElement>("a[data-toc-link]") ?? [])].map((link) => [idOf(link), link]),
+      ),
+      marker: track?.querySelector<HTMLElement>("[data-toc-marker]") ?? null,
+      progress: track?.querySelector<HTMLElement>("[data-toc-progress]") ?? null,
+      current: null,
+      pinned: null,
+    };
+
+    // Opened at a section (a shared link): show which one, and where it is.
+    const asked = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+
+    if (asked && headings.includes(asked)) {
+      mark(asked.id, false);
+      outline.pinned = { id: asked.id, y: scrollY };
+      flash(asked);
+    } else {
+      mark(sectionInView(headings).id, false);
+    }
+  }
+
+  /*
+   * A press on an outline link is handled here, before the page router (which
+   * would jump without the outline knowing), hence the capture phase.
+   */
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!outline || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[data-toc-link]") : null;
+      const heading = link ? document.getElementById(idOf(link)) : null;
+      if (!link || !heading) return;
+
+      event.preventDefault();
+      history.replaceState(history.state, "", link.hash);
+
+      outline.pinned = null;
+      mark(heading.id);
+      goTo(heading);
+    },
+    true,
+  );
+
+  // Scrolling by hand: follow along. (Browsers send scroll events at most
+  // once a frame already, so there is nothing to throttle.)
+  addEventListener(
+    "scroll",
+    () => {
+      if (!outline || glide) return;
+
+      if (outline.pinned) {
+        if (Math.abs(scrollY - outline.pinned.y) < 4) return;
+        outline.pinned = null;
+      }
+
+      mark(sectionInView(outline.headings).id);
+    },
+    { passive: true },
+  );
+
+  // The reader takes over: a glide in progress stops where it is.
+  for (const type of ["wheel", "touchstart", "keydown", "mousedown"] as const) {
+    addEventListener(type, () => glide && stopScrolling(), { passive: true });
+  }
+
+  // Lines can rewrap when the window changes or the fonts arrive.
+  addEventListener("resize", () => drawMarker(false));
+  document.fonts?.ready.then(() => drawMarker(false));
+
+  document.addEventListener("click", async (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    // The browser's print dialog is what saves a note as a PDF.
+    if (event.target.closest("[data-print]")) return window.print();
+
+    const share = event.target.closest<HTMLElement>("[data-copy-link]");
+    if (!share) return;
+
+    const label = share.querySelector("span");
+
+    if (label && (await copyText(location.href))) {
+      label.textContent = "Link copied";
+      setTimeout(() => (label.textContent = "Copy link"), 2000);
+    }
+  });
+
+  // A folded callout would be missing from the printout (or the saved PDF):
+  // every callout prints open, and goes back to how it was afterwards.
+  let foldedForPrint: HTMLDetailsElement[] = [];
+
+  addEventListener("beforeprint", () => {
+    foldedForPrint = [...document.querySelectorAll<HTMLDetailsElement>(".prose details.callout:not([open])")];
+    foldedForPrint.forEach((callout) => (callout.open = true));
+  });
+
+  addEventListener("afterprint", () => {
+    foldedForPrint.forEach((callout) => (callout.open = false));
+    foldedForPrint = [];
+  });
+
+  const prepare = () => {
+    addCopyButtons();
+    setUpOutline();
+  };
+
+  prepare();
+  document.addEventListener("astro:page-load", prepare);
+</script>

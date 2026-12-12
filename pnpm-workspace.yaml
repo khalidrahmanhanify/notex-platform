@@ -1,0 +1,15 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Which packages may run their install scripts. pnpm refuses (and fails the
+# install) for any that isn't listed here, so a new one with a script has to
+# be added on purpose.
+#   electron: downloads the desktop program (skipped on Netlify, see netlify.toml)
+#   esbuild, sharp: fetch the native binary they need
+#   electron-winstaller: only for "Squirrel" installers, which Studio doesn't make
+allowBuilds:
+  electron: true
+  esbuild: true
+  sharp: true
+  electron-winstaller: false

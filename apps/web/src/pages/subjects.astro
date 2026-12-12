@@ -1,0 +1,41 @@
+---
+import Base from "@/layouts/Base.astro";
+import SubjectTile from "@/components/SubjectTile.astro";
+import { getLibrary, semesterHref } from "@/lib/library";
+
+const library = await getLibrary();
+
+/* Newest semester first: its subjects are the ones being looked for. */
+const groups = [...library.semesters]
+  .reverse()
+  .map((semester) => ({ semester, subjects: library.subjectsOf(semester) }))
+  .filter((group) => group.subjects.length > 0);
+---
+
+<Base title="Subjects" section="subjects">
+  <div class="wrap">
+    <header class="pt-10 pb-8">
+      <h1 class="page-title">Subjects</h1>
+      <p class="page-lede">Every subject, newest semester first</p>
+    </header>
+
+    {
+      groups.map(({ semester, subjects }) => (
+        <section class="pb-10" aria-labelledby={`${semester.slug}-title`}>
+          <h2 id={`${semester.slug}-title`} class="section-title mb-4">
+            <a href={semesterHref(semester)} class="hover:underline hover:underline-offset-4">
+              {semester.name}
+            </a>
+          </h2>
+          <ul class="stagger grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3">
+            {subjects.map((subject) => (
+              <li>
+                <SubjectTile subject={subject} notes={library.notesOf(subject).length} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</Base>

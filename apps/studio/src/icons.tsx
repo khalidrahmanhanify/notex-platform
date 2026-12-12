@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+
+/* ---------- The app's own line icons ---------- */
+
+const PATHS = {
+  home: "M4 11l8-7 8 7M6 10v9h12v-9",
+  layers: "M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5",
+  book: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zM5 17a3 3 0 0 1 3-3h11",
+  plus: "M12 5v14M5 12h14",
+  up: "M6 15l6-6 6 6",
+  down: "M6 9l6 6 6-6",
+  edit: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
+  trash: "M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3",
+  upload: "M12 16V5M7 9l5-5 5 5M5 20h14",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5",
+  folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z",
+  warning: "M12 4l9 16H3L12 4zM12 10v4M12 17.5v.5",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
+  cloud: "M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9a4 4 0 0 1-.5 9.5M12 13v7M9 16l3-3 3 3",
+} as const;
+
+export function Line({ name, className = "" }: { name: keyof typeof PATHS; className?: string }) {
+  return (
+    <svg className={`line-icon ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+export function Logo({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="15" fill="#7960EF" />
+      <path
+        d="M32 47c-5-4.5-11-6-18-6V19c7 0 13 1.5 18 6 5-4.5 11-6 18-6v22c-7 0-13 1.5-18 6z"
+        fill="none"
+        stroke="#fff"
+        strokeOpacity=".45"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path d="M23 22l18 20M41 22L23 42" fill="none" stroke="#fff" strokeWidth="5.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/* ---------- The Lucide library: about 1,500 icons, bundled with the app ---------- */
+
+export type IconLibrary = Record<string, string>;
+
+let library: Promise<IconLibrary> | undefined;
+
+/** The icon library's drawings by name. Loaded once, the first time it's needed. */
+export const loadIconLibrary = () =>
+  (library ??= import("@iconify-json/lucide/icons.json").then((data) => {
+    const icons = (data.default ?? data).icons as Record<string, { body: string }>;
+
+    return Object.fromEntries(Object.entries(icons).map(([name, icon]) => [name, icon.body]));
+  }));
+
+export function useIconLibrary() {
+  const [icons, setIcons] = useState<IconLibrary | null>(null);
+
+  useEffect(() => {
+    loadIconLibrary().then(setIcons);
+  }, []);
+
+  return icons;
+}
+
+export interface CustomIcon {
+  name: string;
+  svg: string;
+}
+
+/**
+ * A subject's icon, as the site draws it: one from the library
+ * ("lucide:database") or one of the owner's own ("javascript").
+ * Both are drawings that come with the app or were checked when imported.
+ */
+export function SubjectIcon({ icon, custom }: { icon: string; custom: CustomIcon[] }) {
+  const lucide = useIconLibrary();
+
+  if (icon.startsWith("lucide:")) {
+    const body = lucide?.[icon.slice("lucide:".length)];
+
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: body ?? "" }} />
+    );
+  }
+
+  const own = custom.find((item) => item.name === icon);
+
+  return (
+    <span
+      className="contents [&>svg]:fill-current"
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: own ? still(own.svg) : "" }}
+    />
+  );
+}
+
+/**
+ * Many of the owner's icons draw themselves in with an animation. Here they
+ * are shown as they end up: each animation is replaced by its last value.
+ */
+function still(svg: string) {
+  const drawing = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+  if (drawing.nodeName !== "svg") return "";
+
+  drawing.querySelectorAll("animate, set").forEach((step) => {
+    const attribute = step.getAttribute("attributeName");
+    const last = step.getAttribute("to") ?? step.getAttribute("values")?.split(";").pop()?.trim();
+
+    if (attribute && last != null) step.parentElement?.setAttribute(attribute, last);
+    step.remove();
+  });
+
+  drawing.removeAttribute("width");
+  drawing.removeAttribute("height");
+
+  return drawing.outerHTML;
+}

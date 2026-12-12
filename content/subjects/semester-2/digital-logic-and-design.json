@@ -1,0 +1,63 @@
+{
+  "id": "semester-2/digital-logic-and-design",
+  "semesterId": "semester-2",
+  "name": "Digital Logic and Design",
+  "slug": "digital-logic-and-design",
+  "teacher": "Waliullah Shinwari",
+  "room": "408",
+  "day": "",
+  "icon": "dld",
+  "cover": "../../../assets/images/covers/digital-logic-and-design.jpg",
+  "order": 6,
+  "visible": true,
+  "files": [
+    {
+      "id": "ee543acc-6cd8-4ba7-8539-056da6c8bda0",
+      "title": "Course Policy",
+      "path": "documents/semester-2/digital-logic-and-design/course-policy.pdf"
+    },
+    {
+      "id": "8daf3715-bf41-4f24-b7ce-fbc81063d772",
+      "title": "Slide 1",
+      "path": "documents/semester-2/digital-logic-and-design/lecture-1.pdf",
+      "date": "2025-08-13"
+    },
+    {
+      "id": "dae07208-1477-4b98-bb7f-b906cb4b9690",
+      "title": "Slide 2",
+      "path": "documents/semester-2/digital-logic-and-design/lecture-2.pdf",
+      "date": "2025-08-20"
+    },
+    {
+      "id": "2d7d9b4f-b67e-4ab0-b5cc-fdacb4c4a590",
+      "title": "Slide 3",
+      "path": "documents/semester-2/digital-logic-and-design/lecture-3.pdf",
+      "date": "2025-08-27"
+    },
+    {
+      "id": "1d9ad885-667b-4a83-ba0f-c220b4b0caad",
+      "title": "Slide 4",
+      "path": "documents/semester-2/digital-logic-and-design/lecture-4.pdf",
+      "date": "2025-09-03"
+    },
+    {
+      "id": "5719fdcd-b234-4039-8513-1733cfe0cdfd",
+      "title": "Slide 5",
+      "path": "documents/semester-2/digital-logic-and-design/lecture-5.pdf",
+      "date": "2025-09-10"
+    },
+    {
+      "id": "735163f9-972f-4099-9af7-4b939e057c3b",
+      "title": "Slide 6",
+      "path": "documents/semester-2/digital-logic-and-design/lecture-6.pdf",
+      "date": "2025-09-17"
+    },
+    {
+      "id": "6787a2c0-1898-4cd2-8536-1cb457da1e38",
+      "title": "Slide 7",
+      "path": "documents/semester-2/digital-logic-and-design/lecture-7.pdf",
+      "date": "2025-09-24"
+    }
+  ],
+  "videos": []
+}

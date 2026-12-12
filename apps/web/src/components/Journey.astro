@@ -1,0 +1,65 @@
+---
+/**
+ * The way through university: every semester in order, with where things
+ * stand. The numbers are counted from the content, never written by hand.
+ */
+import { getLibrary, plural, semesterHref, semesterMorph } from "@/lib/library";
+
+const library = await getLibrary();
+const { semesters } = library;
+
+const completed = semesters.filter((semester) => semester.status === "completed").length;
+const share = semesters.length > 0 ? Math.round((completed / semesters.length) * 100) : 0;
+
+const STATUS = {
+  completed: "Completed",
+  active: "Current",
+  upcoming: "Upcoming",
+} as const;
+---
+
+<div>
+  <div class="mb-4 flex items-center gap-4 text-meta text-fg-3">
+    <div
+      class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2"
+      role="progressbar"
+      aria-label="Semesters completed"
+      aria-valuemin="0"
+      aria-valuemax={semesters.length}
+      aria-valuenow={completed}
+    >
+      <div class="fill-in h-full rounded-full bg-primary" style={`width: ${share}%`}></div>
+    </div>
+    <span class="flex-none tabular-nums">{completed} of {plural(semesters.length, "semester")} completed</span>
+  </div>
+
+  <ol class="stagger grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
+    {
+      semesters.map((semester) => {
+        const subjects = library.subjectsOf(semester);
+        const notes = subjects.reduce((sum, subject) => sum + library.notesOf(subject).length, 0);
+
+        return (
+          <li>
+            <a href={semesterHref(semester)} class="card flex h-full flex-col gap-1 p-4">
+              <span class:list={["badge mb-2 self-start", { "badge-primary": semester.status === "active" }]}>
+                {semester.status === "completed" && (
+                  <svg class="line-icon size-3" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                )}
+                {STATUS[semester.status]}
+              </span>
+              <span class="morph text-lg font-medium" data-morph={semesterMorph(semester)}>
+                {semester.name}
+              </span>
+              <span class="text-meta text-fg-3">
+                {plural(subjects.length, "subject")} · {plural(notes, "note")}
+              </span>
+            </a>
+          </li>
+        );
+      })
+    }
+  </ol>
+</div>

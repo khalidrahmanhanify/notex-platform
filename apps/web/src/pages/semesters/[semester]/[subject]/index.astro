@@ -1,0 +1,296 @@
+---
+import { existsSync } from "node:fs";
+import path from "node:path";
+import type { GetStaticPaths } from "astro";
+import { Icon } from "astro-icon/components";
+import Base from "@/layouts/Base.astro";
+import NoteRow from "@/components/NoteRow.astro";
+import {
+  fileHref,
+  fileKind,
+  formatDate,
+  getLibrary,
+  roomLabel,
+  semesterHref,
+  subjectMorph,
+} from "@/lib/library";
+
+export const getStaticPaths = (async () => {
+  const { subjects } = await getLibrary();
+
+  return subjects.map((subject) => ({
+    params: { semester: subject.semesterId, subject: subject.slug },
+  }));
+}) satisfies GetStaticPaths;
+
+const library = await getLibrary();
+const subject = library.subject(`${Astro.params.semester}/${Astro.params.subject}`)!;
+const semester = library.semester(subject.semesterId)!;
+const notes = library.notesOf(subject);
+
+/* A listed file that isn't in assets/ yet is shown as such, not as a dead link. */
+const files = subject.files.map((file) => ({
+  ...file,
+  kind: fileKind(file.path),
+  available: existsSync(path.join(process.cwd(), "..", "..", "assets", file.path)),
+}));
+
+/* Only what the subject has gets a tab: nothing to open onto an empty list. */
+const sections = [
+  { value: "notes", label: "Notes", count: notes.length },
+  { value: "files", label: "Slides & files", count: files.length },
+  { value: "videos", label: "Videos", count: subject.videos.length },
+].filter((section) => section.count > 0);
+
+const initial = sections[0]?.value ?? "notes";
+const facts = [subject.teacher, subject.room && roomLabel(subject.room), subject.day].filter(Boolean);
+---
+
+<Base
+  title={subject.name}
+  description={`Notes, slides and videos for ${subject.name}${subject.teacher ? `, taught by ${subject.teacher}` : ""}.`}
+  crumbs={[
+    { label: "Semesters", href: "/semesters" },
+    { label: semester.name, href: semesterHref(semester) },
+  ]}
+  section="semesters"
+>
+  <div class="wrap" style={subject.accentColor ? `--accent: ${subject.accentColor}` : undefined}>
+    <header class="flex items-center gap-4 pt-6 pb-8" data-pagefind-body>
+      <span hidden data-pagefind-meta="kind">Subject</span>
+      <span class="icon-chip size-14 max-sm:hidden" aria-hidden="true">
+        <Icon name={subject.icon} />
+      </span>
+      <div class="min-w-0">
+        <h1
+          class="morph page-title"
+          data-morph={subjectMorph(subject)}
+          data-pagefind-meta="title"
+        >
+          {subject.name}
+        </h1>
+        {facts.length > 0 && <p class="mt-2 text-sm text-fg-3">{facts.join(" · ")}</p>}
+      </div>
+    </header>
+
+    {
+      sections.length > 1 && (
+        <div class="tabs no-print" role="tablist" aria-label="Sections">
+          {sections.map((section) => (
+            <button
+              type="button"
+              role="tab"
+              id={`tab-${section.value}`}
+              data-tab={section.value}
+              aria-controls={`panel-${section.value}`}
+              aria-selected={section.value === initial ? "true" : "false"}
+              tabindex={section.value === initial ? 0 : -1}
+            >
+              {section.label}
+              <span class="count">{section.count}</span>
+            </button>
+          ))}
+          <span class="tab-ink" aria-hidden="true"></span>
+        </div>
+      )
+    }
+
+    <div id="sections" class="sections mt-5 min-h-[40vh]" data-active={initial}>
+      {
+        sections.length === 0 && (
+          <p class="empty">
+            Nothing has been added to this subject yet.
+          </p>
+        )
+      }
+
+      {
+        notes.length > 0 && (
+          <section id="panel-notes" data-panel="notes" aria-label="Notes">
+            <ul class="rows stagger">
+              {notes.map((note) => (
+                <li>
+                  <NoteRow note={note} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        files.length > 0 && (
+          <section id="panel-files" data-panel="files" aria-label="Slides and files">
+            <ul class="rows stagger">
+              {files.map((file) => {
+                const Row = file.available ? "a" : "div";
+
+                return (
+                  <li>
+                    <Row
+                      class:list={["row", { "text-fg-3": !file.available }]}
+                      {...(file.available
+                        ? // A file, not a page: the router leaves it to the browser.
+                          { href: fileHref(file), "data-astro-reload": true }
+                        : {})}
+                    >
+                      <span class="file-kind" aria-hidden="true">
+                        {file.kind}
+                      </span>
+                      <span class="flex min-w-0 flex-1 flex-col">
+                        <span class="truncate text-body font-medium" dir="auto">{file.title}</span>
+                        <span class="text-meta text-fg-3">
+                          {file.available ? (formatDate(file.date) ?? "Download") : "Not uploaded yet"}
+                        </span>
+                      </span>
+                      {file.available && (
+                        <svg class="line-icon text-fg-3" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+                        </svg>
+                      )}
+                    </Row>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        subject.videos.length > 0 && (
+          <section id="panel-videos" data-panel="videos" aria-label="Videos">
+            <ul class="stagger grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
+              {subject.videos.map((video) => (
+                <li>
+                  <figure class="card h-full overflow-hidden">
+                    {/* Nothing is loaded from YouTube until the video is asked for. */}
+                    <button
+                      type="button"
+                      class="group relative block aspect-video w-full cursor-pointer bg-black"
+                      data-video={video.youtubeId}
+                      data-title={video.title}
+                      aria-label={`Play ${video.title}`}
+                    >
+                      <img
+                        src={`https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        class="size-full object-cover"
+                      />
+                      <span class="absolute top-1/2 left-1/2 grid size-14 -translate-1/2 place-items-center rounded-full bg-black/70 text-white transition-colors group-hover:bg-black/90">
+                        <svg viewBox="0 0 24 24" class="ml-0.5 size-6 fill-current" aria-hidden="true">
+                          <path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.29-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14Z" />
+                        </svg>
+                      </span>
+                    </button>
+                    <figcaption class="px-4 py-3 text-sm leading-snug font-medium" dir="auto">
+                      {video.title}
+                    </figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </div>
+  </div>
+</Base>
+
+<script>
+  /*
+   * The sections are all in the page: this sets which one shows, and keeps
+   * that in the address so coming back (or sharing it) opens the same one.
+   * The panels are named panel-<name>, not <name>, so an address ending in
+   * #files opens that tab without the browser also scrolling down to it.
+   */
+  const tabs = () => [...document.querySelectorAll<HTMLElement>("[data-tab]")];
+
+  /*
+   * The underline is one piece under the tab row: this moves it under the
+   * chosen tab (it slides there; see .tab-ink in ui.css). `still` puts it in
+   * place without sliding, for when the page first shows or is resized.
+   */
+  function placeInk(still = false) {
+    const list = document.querySelector<HTMLElement>(".tabs");
+    const chosen = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !chosen) return;
+
+    if (still) list.dataset.ink = "placing";
+
+    list.style.setProperty("--ink-x", `${chosen.offsetLeft}px`);
+    list.style.setProperty("--ink-width", `${chosen.offsetWidth}px`);
+
+    if (still) requestAnimationFrame(() => requestAnimationFrame(() => (list.dataset.ink = "on")));
+  }
+
+  function show(name: string, focus = false) {
+    const container = document.getElementById("sections");
+    const all = tabs();
+
+    if (!container || !all.some((tab) => tab.dataset.tab === name)) return;
+
+    container.dataset.active = name;
+
+    for (const tab of all) {
+      const on = tab.dataset.tab === name;
+
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+      if (on && focus) tab.focus();
+    }
+
+    placeInk();
+  }
+
+  const select = (name: string, focus = false) => {
+    // From now on, a section that opens rises into place (see ui.css).
+    document.getElementById("sections")?.setAttribute("data-switched", "");
+    show(name, focus);
+    history.replaceState(history.state, "", `#${name}`);
+  };
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const tab = event.target.closest<HTMLElement>("[data-tab]");
+    if (tab?.dataset.tab) return select(tab.dataset.tab);
+
+    // A video's picture becomes its player when it's pressed.
+    const poster = event.target.closest<HTMLElement>("[data-video]");
+    if (!poster) return;
+
+    const frame = document.createElement("iframe");
+
+    frame.src = `https://www.youtube-nocookie.com/embed/${poster.dataset.video}?autoplay=1&rel=0`;
+    frame.title = poster.dataset.title ?? "Video";
+    frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    frame.allowFullscreen = true;
+    frame.className = "block aspect-video w-full border-0";
+    poster.replaceWith(frame);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    if (!(event.target instanceof HTMLElement) || !event.target.dataset.tab) return;
+
+    const all = tabs();
+    const step = event.key === "ArrowRight" ? 1 : -1;
+    const next = all[(all.indexOf(event.target) + step + all.length) % all.length];
+
+    event.preventDefault();
+    if (next.dataset.tab) select(next.dataset.tab, true);
+  });
+
+  document.addEventListener("astro:page-load", () => {
+    const named = location.hash.slice(1);
+    if (named) show(named);
+    placeInk(true);
+  });
+
+  // Tabs change width when the fonts arrive and when the window does.
+  document.fonts?.ready.then(() => placeInk(true));
+  addEventListener("resize", () => placeInk(true));
+</script>

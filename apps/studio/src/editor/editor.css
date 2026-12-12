@@ -1,0 +1,529 @@
+/*
+ * The rich editor. The note itself is drawn by prose.css, as on the site;
+ * this adds only what editing needs: the "/" menu, the menus over selected
+ * text, callout and formula controls, placeholders and selection.
+ */
+
+/* ---------- The page being written ---------- */
+
+.rich-editor {
+  min-height: 60vh;
+  /* Room to keep writing past the last line. */
+  padding-bottom: 35vh;
+  outline: none;
+  caret-color: var(--primary);
+}
+
+.rich-editor > * + * {
+  margin-top: 0;
+}
+
+/* What an empty line offers. */
+.rich-editor .is-empty::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  color: var(--fg-3);
+  pointer-events: none;
+}
+
+.rich-editor ::selection {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+/* A block that is selected as a whole: a picture, a formula, a divider. */
+.rich-editor .ProseMirror-selectednode {
+  border-radius: 6px;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.rich-editor img {
+  display: inline-block;
+  margin: 0.5rem 0;
+  vertical-align: middle;
+}
+
+.rich-editor hr {
+  cursor: pointer;
+}
+
+/* Code, as the site shows it (the site adds colours when it builds). */
+.rich-editor pre {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--code-bg);
+  padding: 16px 20px;
+  font-size: 0.86rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  direction: ltr;
+  text-align: left;
+}
+
+.rich-editor pre code {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Tables: in a box that scrolls, with the chosen cells tinted. */
+.rich-editor .tableWrapper {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.rich-editor table {
+  margin: 0;
+}
+
+.rich-editor :is(td, th) {
+  position: relative;
+  min-width: 80px;
+}
+
+.rich-editor :is(td, th) > p {
+  margin: 0;
+}
+
+.rich-editor .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  pointer-events: none;
+}
+
+/* The editor keeps tables as tables at any width (the site stacks them on phones). */
+@media screen and (max-width: 720px) {
+  .rich-editor :is(table, thead, tbody, tr, th, td) {
+    display: revert;
+  }
+}
+
+/* To-do lists. */
+.rich-editor ul[data-type="taskList"] {
+  padding-inline-start: 0.25rem;
+  list-style: none;
+}
+
+.rich-editor ul[data-type="taskList"] li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.rich-editor ul[data-type="taskList"] li > label input {
+  accent-color: var(--primary);
+}
+
+.rich-editor ul[data-type="taskList"] li > div {
+  flex: 1;
+}
+
+/* Markdown the editor keeps without understanding it. */
+.rich-editor .raw-markdown {
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  padding: 2px 6px;
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  white-space: pre-wrap;
+}
+
+/* ---------- Callouts ---------- */
+
+.rich-editor .callout {
+  position: relative;
+}
+
+.rich-editor .callout-title {
+  gap: 4px;
+  padding: 8px 8px 4px 8px;
+}
+
+.callout-kind {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--tone);
+  cursor: pointer;
+}
+
+.callout-kind:hover {
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+
+.callout-title-input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  padding: 2px 4px;
+  color: var(--tone);
+  font: inherit;
+  outline: none;
+}
+
+.callout-title-input::placeholder {
+  color: var(--tone);
+  opacity: 0.85;
+}
+
+.callout-title-input:focus {
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+
+.callout-fold {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  border-radius: 6px;
+  padding: 2px 8px 2px 4px;
+  color: var(--fg-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.callout:hover .callout-fold,
+.callout-fold:focus-visible,
+.callout-fold[aria-pressed="true"] {
+  opacity: 1;
+}
+
+.callout-fold:hover {
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: var(--fg);
+}
+
+.callout-fold .glyph {
+  width: 14px;
+  height: 14px;
+  transition: rotate 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.callout-fold[aria-pressed="true"] .glyph {
+  rotate: -90deg;
+}
+
+.callout-menu {
+  position: absolute;
+  top: 40px;
+  inset-inline-start: 8px;
+  z-index: 20;
+  width: 260px;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 4px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+  color: var(--fg);
+  font-size: 0.875rem;
+  font-weight: 400;
+  animation: menu-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.callout-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.callout-menu button:hover,
+.callout-menu button[aria-checked="true"] {
+  background: var(--surface-2);
+}
+
+.callout-menu b,
+.slash-text b {
+  display: block;
+  font-weight: 500;
+}
+
+.callout-menu small,
+.slash-text small {
+  display: block;
+  color: var(--fg-3);
+  font-size: 0.75rem;
+}
+
+.callout-glyph {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tone) 12%, var(--surface));
+  color: var(--tone);
+}
+
+/* ---------- Formulas ---------- */
+
+.math-node {
+  position: relative;
+}
+
+.math-node.is-inline {
+  display: inline-block;
+}
+
+.math-shown {
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.math-shown:hover,
+.math-node.is-selected .math-shown {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+.math-node.is-block {
+  margin: 1.25rem 0;
+}
+
+.math-node.is-block .math-shown {
+  display: block;
+  padding: 4px 0;
+}
+
+.math-empty {
+  color: var(--fg-3);
+  font-style: italic;
+}
+
+.math-editor {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 20;
+  display: flex;
+  width: max(280px, 100%);
+  max-width: 560px;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 8px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+  animation: menu-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.math-editor textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  padding: 6px 8px;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  outline: none;
+}
+
+.math-editor textarea:focus {
+  border-color: var(--primary);
+}
+
+.math-editor small {
+  color: var(--fg-3);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+}
+
+/* ---------- The "/" menu ---------- */
+
+.slash-host {
+  z-index: 200;
+}
+
+.slash-menu {
+  width: 300px;
+  max-height: min(380px, 60vh);
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 4px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.18);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  animation: menu-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slash-group {
+  padding: 8px 8px 4px;
+  color: var(--fg-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.slash-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.slash-item[aria-selected="true"] {
+  background: var(--surface-2);
+}
+
+.slash-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg-2);
+}
+
+.slash-icon .callout-glyph {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+}
+
+.slash-empty {
+  padding: 12px;
+  color: var(--fg-3);
+}
+
+.glyph {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.glyph * {
+  stroke-width: 1.75;
+}
+
+/* ---------- The menus over selected text, and over a table ---------- */
+
+.bubble-menu {
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 4px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+}
+
+.bubble-menu > button {
+  display: grid;
+  min-width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 6px;
+  padding: 0 6px;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.bubble-menu.is-table > button {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bubble-menu > button:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.bubble-menu > button[aria-pressed="true"] {
+  background: var(--surface-2);
+  color: var(--primary);
+}
+
+.bubble-menu > button.is-danger:hover {
+  color: var(--danger);
+}
+
+.bubble-menu .glyph {
+  width: 16px;
+  height: 16px;
+}
+
+.bubble-gap {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--line);
+}
+
+.bubble-link {
+  display: flex;
+  gap: 4px;
+}
+
+.bubble-link input {
+  width: 240px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  padding: 4px 8px;
+  color: var(--fg);
+  outline: none;
+}
+
+.bubble-link input:focus {
+  border-color: var(--primary);
+}
+
+.bubble-link button {
+  border-radius: 6px;
+  background: var(--primary);
+  padding: 4px 10px;
+  color: var(--on-primary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

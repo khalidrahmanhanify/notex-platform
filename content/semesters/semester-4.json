@@ -1,0 +1,12 @@
+{
+  "id": "semester-4",
+  "number": 4,
+  "name": "Semester 4",
+  "slug": "semester-4",
+  "status": "active",
+  "credits": 17,
+  "totalFee": 48600,
+  "publishFee": true,
+  "order": 4,
+  "visible": true
+}

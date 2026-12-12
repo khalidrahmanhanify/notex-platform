@@ -1,0 +1,28 @@
+{
+  "name": "notex",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:web": "node scripts/build/sync-assets.ts && node scripts/build/astro.ts dev",
+    "build:web": "node scripts/validation/validate.ts && node scripts/build/sync-assets.ts && node scripts/build/astro.ts build",
+    "preview:web": "node scripts/build/astro.ts preview",
+    "sync:assets": "node scripts/build/sync-assets.ts",
+    "validate:content": "node scripts/validation/validate.ts",
+    "migrate": "node scripts/migration/migrate.ts",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "typecheck": "node scripts/build/astro.ts check",
+    "dev:studio": "node apps/studio/scripts/dev.mjs",
+    "build:studio": "node apps/studio/scripts/build.mjs",
+    "dist:studio": "node apps/studio/scripts/dist.mjs",
+    "dist": "node apps/studio/scripts/dist.mjs"
+  },
+  "devDependencies": {
+    "@notex/content-engine": "workspace:*",
+    "@notex/content-schema": "workspace:*"
+  }
+}

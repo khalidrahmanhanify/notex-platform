@@ -1,0 +1,93 @@
+{
+  "id": "semester-4/web-technologies",
+  "semesterId": "semester-4",
+  "name": "Web Technologies",
+  "slug": "web-technologies",
+  "teacher": "Khalilullah Akbari",
+  "room": "509",
+  "day": "Wednesday",
+  "icon": "javascript",
+  "accentColor": "#EAB308",
+  "cover": "../../../assets/images/covers/web-technologies.png",
+  "order": 5,
+  "visible": true,
+  "files": [
+    {
+      "id": "724a9700-1919-4904-99a7-4cbb7c8a29ac",
+      "title": "Course Policy",
+      "path": "documents/semester-4/web-technologies/course-policy.pdf"
+    },
+    {
+      "id": "26df97ee-580b-4576-9d34-b8bae736dd4f",
+      "title": "Lecture 1",
+      "path": "documents/semester-4/web-technologies/lecture-1.pdf",
+      "date": "2026-08-26"
+    },
+    {
+      "id": "05f7b56e-aed6-4239-9f28-4ce4794e1f4c",
+      "title": "Lecture 2",
+      "path": "documents/semester-4/web-technologies/lecture-2.pdf",
+      "date": "2026-09-02"
+    },
+    {
+      "id": "7c977fa2-160d-431d-ba95-13f4da998d7e",
+      "title": "Lecture 3",
+      "path": "documents/semester-4/web-technologies/lecture-3.pdf",
+      "date": "2026-09-09"
+    },
+    {
+      "id": "c9a68dba-d610-46b4-a7b5-9b499ece3f18",
+      "title": "Lecture 4",
+      "path": "documents/semester-4/web-technologies/lecture-4.pdf",
+      "date": "2026-09-16"
+    },
+    {
+      "id": "a63def86-a796-4f64-bea9-56bdaf0dd82d",
+      "title": "Lecture 5",
+      "path": "documents/semester-4/web-technologies/lecture-5.pdf",
+      "date": "2026-09-23"
+    },
+    {
+      "id": "45566e10-020f-4566-a0e6-00c220934050",
+      "title": "Lecture 6",
+      "path": "documents/semester-4/web-technologies/lecture-6.pdf",
+      "date": "2026-09-30"
+    },
+    {
+      "id": "9b182599-eec9-4dba-a1dc-9eef2d3a1fda",
+      "title": "Lecture 7",
+      "path": "documents/semester-4/web-technologies/lecture-7.pdf",
+      "date": "2026-10-07"
+    },
+    {
+      "id": "45c79f1d-52be-4004-aad8-60944c148e22",
+      "title": "Lecture 8",
+      "path": "documents/semester-4/web-technologies/lecture-8.pdf",
+      "date": "2026-11-04"
+    },
+    {
+      "id": "2040f70b-fcf3-4545-9c46-44d0f10d7477",
+      "title": "Lecture 9",
+      "path": "documents/semester-4/web-technologies/lecture-9.pdf",
+      "date": "2026-11-11"
+    },
+    {
+      "id": "cfff2d66-0df0-4d49-9a7a-5477edb7b101",
+      "title": "Lecture 10",
+      "path": "documents/semester-4/web-technologies/lecture-10.pdf",
+      "date": "2026-11-18"
+    }
+  ],
+  "videos": [
+    {
+      "id": "48d882d3-852d-4f37-8078-6a9379d08a64",
+      "title": "Web Technologies | Lecture 1",
+      "youtubeId": "W8wRw2UNrjI"
+    },
+    {
+      "id": "8fc09f4c-4146-4b1f-9e0d-8cfac5e493bc",
+      "title": "Web Technologies | Lecture 2",
+      "youtubeId": "WtjkQX1ZrSI"
+    }
+  ]
+}

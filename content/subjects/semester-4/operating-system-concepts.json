@@ -1,0 +1,82 @@
+{
+  "id": "semester-4/operating-system-concepts",
+  "semesterId": "semester-4",
+  "name": "Operating System Concepts",
+  "slug": "operating-system-concepts",
+  "teacher": "Mashal Rokhan",
+  "room": "402",
+  "day": "Monday",
+  "icon": "windows",
+  "accentColor": "#3B82F6",
+  "cover": "../../../assets/images/covers/operating-system-concepts.png",
+  "order": 4,
+  "visible": true,
+  "files": [
+    {
+      "id": "585ac956-9f6a-485d-a2d0-765f80ecbcfd",
+      "title": "Course Policy",
+      "path": "documents/semester-4/operating-system-concepts/course-policy.pdf"
+    },
+    {
+      "id": "26392d65-4808-4a18-9ced-c56e35613cac",
+      "title": "Lecture 1",
+      "path": "documents/semester-4/operating-system-concepts/lecture-1.pdf",
+      "date": "2026-08-24"
+    },
+    {
+      "id": "5a4dd513-ed2d-4461-8609-f25e7b5bab2b",
+      "title": "Lecture 2",
+      "path": "documents/semester-4/operating-system-concepts/lecture-2.pdf",
+      "date": "2026-08-31"
+    },
+    {
+      "id": "d4b8d6e9-2a7a-4739-8263-6834d3f798f3",
+      "title": "Lecture 3",
+      "path": "documents/semester-4/operating-system-concepts/lecture-3.pdf",
+      "date": "2026-09-07"
+    },
+    {
+      "id": "5debbfcf-0208-414c-80bc-7dd8caf60d0b",
+      "title": "Lecture 4",
+      "path": "documents/semester-4/operating-system-concepts/lecture-4.pdf",
+      "date": "2026-09-14"
+    },
+    {
+      "id": "b20650bc-0e3f-4b3b-8252-971a7e2b9933",
+      "title": "Lecture 5",
+      "path": "documents/semester-4/operating-system-concepts/lecture-5.pdf",
+      "date": "2026-09-21"
+    },
+    {
+      "id": "b29402dc-d98e-4483-80af-02916c5ab04e",
+      "title": "Lecture 6",
+      "path": "documents/semester-4/operating-system-concepts/lecture-6.pdf",
+      "date": "2026-09-28"
+    },
+    {
+      "id": "7944257e-6d22-479e-ac6b-48d6d54bf6e9",
+      "title": "Lecture 7",
+      "path": "documents/semester-4/operating-system-concepts/lecture-7.pdf",
+      "date": "2026-10-05"
+    },
+    {
+      "id": "9b1e0199-fca7-41a5-8914-5d3d41026678",
+      "title": "Lecture 8",
+      "path": "documents/semester-4/operating-system-concepts/lecture-8.pdf",
+      "date": "2026-10-12"
+    },
+    {
+      "id": "bfdb4434-c29b-406b-bdb4-2e7def28f4a5",
+      "title": "Lecture 9",
+      "path": "documents/semester-4/operating-system-concepts/lecture-9.pdf",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "7cc2bdcd-7ca4-4760-ba65-c0cd8fef9e00",
+      "title": "Lecture 10",
+      "path": "documents/semester-4/operating-system-concepts/lecture-10.pdf",
+      "date": "2026-11-16"
+    }
+  ],
+  "videos": []
+}

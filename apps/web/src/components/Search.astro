@@ -1,0 +1,296 @@
+---
+/**
+ * NoteX Search: a command palette over the whole library.
+ *
+ * On the built site it searches the full text of every note, with Pagefind
+ * (an index made at build time and fetched in small pieces: no server). While
+ * developing, where that index doesn't exist, it falls back to titles and
+ * descriptions from /search.json.
+ */
+---
+
+<dialog id="search-dialog" class="dialog no-print" aria-label="Search">
+  <div class="flex max-h-[min(70vh,560px)] flex-col">
+    <div class="flex flex-none items-center gap-3 border-b border-line pr-3 pl-4 text-fg-3">
+      <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="M20 20l-3.5-3.5"></path>
+      </svg>
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Search"
+        aria-label="Search notes, subjects and semesters"
+        aria-controls="search-results"
+        autocomplete="off"
+        spellcheck="false"
+        class="h-14 min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-3 [&::-webkit-search-cancel-button]:hidden"
+      />
+      <button
+        type="button"
+        data-search-close
+        class="cursor-pointer rounded border border-line bg-surface-2 px-2 py-0.5 text-xs font-medium hover:text-fg"
+      >
+        Esc
+      </button>
+    </div>
+
+    <ul id="search-results" class="search-results flex-1 overflow-y-auto overscroll-contain p-2 empty:hidden" role="listbox"></ul>
+    <p id="search-status" class="flex-none px-4 py-4 text-sm text-fg-3 empty:hidden" role="status"></p>
+  </div>
+</dialog>
+
+<script>
+  import { navigate } from "astro:transitions/client";
+
+  interface Hit {
+    title: string;
+    /** Where it belongs, or the words around the match. May hold <mark>. */
+    context: string;
+    contextIsHtml?: boolean;
+    kind: string;
+    href: string;
+  }
+
+  interface Entry extends Hit {
+    more?: string;
+  }
+
+  const RECENT = "notex:recent-searches";
+
+  let shown: Hit[] = [];
+  let active = -1;
+  let asked = 0;
+
+  /* ---------- The two indexes ---------- */
+
+  // Built by Pagefind after `astro build`. Absent while developing.
+  let pagefind: any | null | undefined;
+  let fallback: Entry[] | undefined;
+
+  async function loadIndexes() {
+    if (pagefind === undefined) {
+      try {
+        const address = "/pagefind/pagefind.js";
+        pagefind = await import(/* @vite-ignore */ address);
+        await pagefind.init?.();
+      } catch {
+        pagefind = null;
+      }
+    }
+
+    if (!pagefind && !fallback) {
+      fallback = await fetch("/search.json")
+        .then((response) => response.json())
+        .catch(() => []);
+    }
+  }
+
+  async function find(query: string): Promise<Hit[]> {
+    await loadIndexes();
+
+    if (pagefind) {
+      const search = await pagefind.search(query);
+      const pages = await Promise.all(
+        search.results.slice(0, 20).map((result: any) => result.data()),
+      );
+
+      return pages.map((page: any) => ({
+        title: page.meta?.title ?? page.url,
+        context: page.excerpt,
+        contextIsHtml: true,
+        kind: page.meta?.kind ?? "Page",
+        href: page.url,
+      }));
+    }
+
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+
+    return (fallback ?? [])
+      .filter((entry) => {
+        const text = `${entry.title} ${entry.context} ${entry.more ?? ""}`.toLowerCase();
+        return words.every((word) => text.includes(word));
+      })
+      .slice(0, 30);
+  }
+
+  /* ---------- Recent searches: kept on this device only ---------- */
+
+  const recent = (): string[] => {
+    try {
+      return JSON.parse(localStorage.getItem(RECENT) ?? "[]");
+    } catch {
+      return [];
+    }
+  };
+
+  const remember = (query: string) => {
+    try {
+      const next = [query, ...recent().filter((item) => item !== query)].slice(0, 5);
+      localStorage.setItem(RECENT, JSON.stringify(next));
+    } catch {}
+  };
+
+  /* ---------- Drawing ---------- */
+
+  const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+
+  function setActive(next: number) {
+    const list = byId("search-results");
+    if (!list) return;
+
+    active = next;
+
+    [...list.children].forEach((item, at) => {
+      const on = at === active;
+      item.setAttribute("aria-selected", String(on));
+      if (on) item.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function draw(hits: Hit[], status: string) {
+    const list = byId("search-results");
+    const line = byId("search-status");
+    if (!list || !line) return;
+
+    shown = hits;
+    line.textContent = status;
+
+    list.replaceChildren(
+      ...hits.map((hit) => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        const text = document.createElement("span");
+        const title = document.createElement("span");
+        const context = document.createElement("span");
+        const kind = document.createElement("span");
+
+        item.setAttribute("role", "option");
+        link.href = hit.href;
+        text.className = "flex min-w-0 flex-1 flex-col";
+        title.className = "truncate text-body font-medium";
+        title.dir = "auto";
+        title.textContent = hit.title;
+        context.className = "line-clamp-2 text-meta text-fg-3";
+        context.dir = "auto";
+
+        // Pagefind's excerpts are escaped text with <mark> around the matches.
+        if (hit.contextIsHtml) context.innerHTML = hit.context;
+        else context.textContent = hit.context;
+
+        kind.className = "flex-none text-xs text-fg-3";
+        kind.textContent = hit.kind;
+
+        text.append(title, context);
+        link.append(text, kind);
+        item.append(link);
+        return item;
+      }),
+    );
+
+    setActive(hits.length > 0 ? 0 : -1);
+  }
+
+  async function update() {
+    const query = byId<HTMLInputElement>("search-input")?.value.trim() ?? "";
+    const mine = ++asked;
+
+    if (!query) {
+      const past = recent();
+
+      draw(
+        past.map((item) => ({ title: item, context: "Search again", kind: "Recent", href: `#search:${item}` })),
+        past.length > 0 ? "" : "Type to search every note, subject and semester.",
+      );
+      return;
+    }
+
+    const hits = await find(query);
+
+    // An answer to an earlier keystroke, arriving late: ignore it.
+    if (mine !== asked) return;
+
+    draw(hits, hits.length === 0 ? `Nothing found for “${query}”.` : "");
+  }
+
+  /** Opens a result, or runs a recent search again. */
+  function choose(hit: Hit) {
+    const input = byId<HTMLInputElement>("search-input");
+
+    if (hit.href.startsWith("#search:")) {
+      if (input) input.value = hit.href.slice("#search:".length);
+      update();
+      return;
+    }
+
+    if (input?.value.trim()) remember(input.value.trim());
+
+    close();
+    navigate(hit.href);
+  }
+
+  const open = () => {
+    const dialog = byId<HTMLDialogElement>("search-dialog");
+    const input = byId<HTMLInputElement>("search-input");
+    if (!dialog || !input || dialog.open) return;
+
+    input.value = "";
+    dialog.showModal();
+    update();
+    loadIndexes();
+  };
+
+  const close = () => byId<HTMLDialogElement>("search-dialog")?.close();
+
+  const typing = (target: EventTarget | null) =>
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    if (event.target.closest("[data-search-open]")) return open();
+    if (event.target.closest("[data-search-close]")) return close();
+    if (event.target.id === "search-dialog") return close();
+
+    const link = event.target.closest<HTMLAnchorElement>("#search-results a");
+    if (!link) return;
+
+    event.preventDefault();
+
+    const at = [...(byId("search-results")?.children ?? [])].indexOf(link.parentElement!);
+    if (shown[at]) choose(shown[at]);
+  });
+
+  document.addEventListener("input", (event) => {
+    if (event.target instanceof Element && event.target.id === "search-input") update();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const dialog = byId<HTMLDialogElement>("search-dialog");
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      return dialog?.open ? close() : open();
+    }
+
+    if (!dialog?.open) {
+      if (event.key === "/" && !typing(event.target)) {
+        event.preventDefault();
+        open();
+      }
+      return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (shown.length === 0) return;
+      event.preventDefault();
+
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive((active + step + shown.length) % shown.length);
+    } else if (event.key === "Enter" && shown[active]) {
+      event.preventDefault();
+      choose(shown[active]);
+    }
+  });
+</script>

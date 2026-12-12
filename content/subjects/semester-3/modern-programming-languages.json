@@ -1,0 +1,171 @@
+{
+  "id": "semester-3/modern-programming-languages",
+  "semesterId": "semester-3",
+  "name": "Modern Programming Languages",
+  "slug": "modern-programming-languages",
+  "teacher": "Sayed Mortaza Kazemi",
+  "room": "Lab 03",
+  "day": "Sunday",
+  "icon": "code-bracket",
+  "cover": "../../../assets/images/covers/modern-programming-languages.jpg",
+  "order": 1,
+  "visible": true,
+  "files": [
+    {
+      "id": "861cc69f-0a4c-47a2-a7b2-f6a37fd43ea4",
+      "title": "Course Policy",
+      "path": "documents/semester-3/modern-programming-languages/course-policy.pdf"
+    },
+    {
+      "id": "de6f164f-7442-4d67-bcd3-908d760b3be6",
+      "title": "Slide 1",
+      "path": "documents/semester-3/modern-programming-languages/lecture-1.pdf",
+      "date": "2026-03-08"
+    },
+    {
+      "id": "34eb3aed-05fd-4b3e-bbb9-cada2f388158",
+      "title": "Slide 2",
+      "path": "documents/semester-3/modern-programming-languages/lecture-2.pdf",
+      "date": "2026-03-15"
+    },
+    {
+      "id": "1aabd5be-e4ce-471f-b51d-d93070a7e048",
+      "title": "Slide 3",
+      "path": "documents/semester-3/modern-programming-languages/lecture-3.pdf",
+      "date": "2026-03-29"
+    },
+    {
+      "id": "1e1d0eb9-6f43-42bc-be09-8eb6658d921d",
+      "title": "Slide 4",
+      "path": "documents/semester-3/modern-programming-languages/lecture-4.pdf",
+      "date": "2026-04-05"
+    },
+    {
+      "id": "e7f25290-77c5-4819-914b-d9d15355fed5",
+      "title": "Slide 5",
+      "path": "documents/semester-3/modern-programming-languages/lecture-5.pdf",
+      "date": "2026-04-12"
+    },
+    {
+      "id": "de8eb882-33ec-450f-8980-e98f7c85567f",
+      "title": "Slide 7",
+      "path": "documents/semester-3/modern-programming-languages/lecture-7.pdf",
+      "date": "2026-04-26"
+    },
+    {
+      "id": "25822a72-e98b-4e63-80bc-09c39d38b854",
+      "title": "Slide 8",
+      "path": "documents/semester-3/modern-programming-languages/lecture-8.pdf",
+      "date": "2026-05-24"
+    },
+    {
+      "id": "d2d8bb26-b2f1-4c99-865f-0eb3881ed6f4",
+      "title": "Slide 9",
+      "path": "documents/semester-3/modern-programming-languages/lecture-9.pdf",
+      "date": "2026-05-31"
+    },
+    {
+      "id": "dc971375-2111-4b07-bff4-89888c67e73f",
+      "title": "Slide 10",
+      "path": "documents/semester-3/modern-programming-languages/lecture-10.pdf",
+      "date": "2026-05-31"
+    },
+    {
+      "id": "333923ed-dfd6-4ce6-aa5f-abae18424fa2",
+      "title": "Slide 11",
+      "path": "documents/semester-3/modern-programming-languages/lecture-11.pdf",
+      "date": "2026-06-07"
+    },
+    {
+      "id": "7b283f95-e52b-460b-b163-77ab49935716",
+      "title": "Slide 12",
+      "path": "documents/semester-3/modern-programming-languages/lecture-12.pdf",
+      "date": "2026-06-14"
+    },
+    {
+      "id": "e175b4f8-dfae-4559-942e-f1b56469e265",
+      "title": "Slide 13",
+      "path": "documents/semester-3/modern-programming-languages/lecture-13.pdf",
+      "date": "2026-06-21"
+    },
+    {
+      "id": "7dbf9e81-be9e-4b2a-bd03-40b8f7b4fbf5",
+      "title": "Slide 14",
+      "path": "documents/semester-3/modern-programming-languages/lecture-14.pdf",
+      "date": "2026-06-28"
+    },
+    {
+      "id": "070255ca-a818-439f-8261-3b5dc17c87e1",
+      "title": "Slide 15",
+      "path": "documents/semester-3/modern-programming-languages/lecture-15.pdf",
+      "date": "2026-06-05"
+    }
+  ],
+  "videos": [
+    {
+      "id": "ac099cd4-38cf-45e5-b392-5289a84dc9c3",
+      "title": "Full Python Course | With Mosh Hamedani",
+      "youtubeId": "_uQrJ0TkZlc"
+    },
+    {
+      "id": "61504217-8703-46f5-b022-a75e05452c9c",
+      "title": "MPL Lec 2: Python Boolean Logic, Operators & If Statements",
+      "youtubeId": "j7NAJbYIfpE"
+    },
+    {
+      "id": "e5c01b47-9766-4cc0-8a95-714b0f8a8bcd",
+      "title": "MPL Lec 3: Python Data Types, String Indexing & Math Ops",
+      "youtubeId": "zZpnEq7X2M0"
+    },
+    {
+      "id": "3a8942d2-9e28-4a76-a78e-670d3e7e52f0",
+      "title": "MPL Lec 4: Python Data Structures Deep Dive",
+      "youtubeId": "UV9Dz8lljoU"
+    },
+    {
+      "id": "ce30d8b0-ccdd-4e3c-b589-978984562eb3",
+      "title": "MPL Lec 5: Python File Handling, OS Operations & Loops",
+      "youtubeId": "LuvK7IRBkow"
+    },
+    {
+      "id": "f2f90494-4bc5-41e0-9a16-5acebee090db",
+      "title": "MPL Lec 7: Python Functions, Default Args & Variable Scope",
+      "youtubeId": "d9b5o1aAlKA"
+    },
+    {
+      "id": "5f8593ca-f9bb-4b12-b6e7-b8422c36e7cd",
+      "title": "MPL Lec 8: Python Error Handling, Finally & Custom Exceptions",
+      "youtubeId": "-V6LleX9BHU"
+    },
+    {
+      "id": "b53681c6-6ba9-4135-bfba-46bf9e9818b5",
+      "title": "MPL Lec 9: Python OOP, __init__, Inheritance & Polymorphism",
+      "youtubeId": "mbRHpAMvZAA"
+    },
+    {
+      "id": "1d73c6b3-0f0c-42d6-962a-78a0bc887dfe",
+      "title": "MPL Lec 10: Python GUI Development using Tkinter",
+      "youtubeId": "OHCBvP46X80"
+    },
+    {
+      "id": "735b2cfe-6f83-4fe5-bdaa-656e5bf71650",
+      "title": "MPL Lec 11: Plotting Data & Charts with Matplotlib",
+      "youtubeId": "c_N8Il5-E8w"
+    },
+    {
+      "id": "7141f011-6ad9-4999-9580-229c30cfbad6",
+      "title": "MPL Lec 12: Python CSV Data Processing & Matplotlib Charts",
+      "youtubeId": "ZYRm8c6ta-I"
+    },
+    {
+      "id": "5d8094c9-3057-4fa8-b563-0854c06088f6",
+      "title": "MPL Lec 13: Data Science with Pandas & Scikit-Learn",
+      "youtubeId": "4crHa9cVheA"
+    },
+    {
+      "id": "2165ae66-f6e8-4ecb-932f-d8b29bd9db39",
+      "title": "MPL Lec 14: Connecting Python to MySQL & SQLite Databases",
+      "youtubeId": "6yJZ6_7jnUw"
+    }
+  ]
+}

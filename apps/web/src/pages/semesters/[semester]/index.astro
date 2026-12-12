@@ -1,0 +1,96 @@
+---
+import type { GetStaticPaths } from "astro";
+import { Image } from "astro:assets";
+import Base from "@/layouts/Base.astro";
+import {
+  fee,
+  getLibrary,
+  plural,
+  roomLabel,
+  semesterMorph,
+  subjectHref,
+  subjectMorph,
+} from "@/lib/library";
+
+export const getStaticPaths = (async () => {
+  const { semesters } = await getLibrary();
+  return semesters.map((semester) => ({ params: { semester: semester.slug } }));
+}) satisfies GetStaticPaths;
+
+const library = await getLibrary();
+const semester = library.semester(Astro.params.semester!)!;
+const subjects = library.subjectsOf(semester);
+const notes = subjects.reduce((sum, subject) => sum + library.notesOf(subject).length, 0);
+
+const facts = [
+  plural(subjects.length, "subject"),
+  plural(notes, "note"),
+  `${semester.credits} credits`,
+  fee(semester),
+].filter(Boolean);
+---
+
+<Base
+  title={semester.name}
+  description={`Subjects, notes and materials for ${semester.name}.`}
+  crumbs={[{ label: "Semesters", href: "/semesters" }]}
+  section="semesters"
+>
+  <div class="wrap">
+    <header class="pt-6 pb-8" data-pagefind-body>
+      <span hidden data-pagefind-meta="kind">Semester</span>
+      <h1
+        class="morph page-title"
+        data-morph={semesterMorph(semester)}
+        data-pagefind-meta="title"
+      >
+        {semester.name}
+      </h1>
+      <p class="mt-2 text-sm text-fg-3 tabular-nums">{facts.join(" · ")}</p>
+    </header>
+
+    {
+      subjects.length > 0 ? (
+        <ul class="stagger grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
+          {subjects.map((subject, index) => {
+            const count = library.notesOf(subject).length;
+            const where = [subject.teacher, subject.room && roomLabel(subject.room), subject.day].filter(Boolean);
+
+            return (
+              <li>
+                <a href={subjectHref(subject)} class="card flex h-full flex-col overflow-hidden">
+                  <div class="aspect-[5/2] border-b border-line bg-surface-2">
+                    <Image
+                      src={subject.cover}
+                      alt=""
+                      width={520}
+                      format="avif"
+                      loading={index < 6 ? "eager" : "lazy"}
+                      class="size-full object-cover"
+                    />
+                  </div>
+                  <div class="flex flex-1 flex-col gap-1 p-4">
+                    <h2
+                      class="morph text-base leading-snug font-medium"
+                      data-morph={subjectMorph(subject)}
+                    >
+                      {subject.name}
+                    </h2>
+                    <p class="text-meta text-fg-3">{where.join(" · ")}</p>
+                    <p class="count mt-auto pt-4">
+                      {count > 0 ? plural(count, "note") : "No notes yet"}
+                    </p>
+                  </div>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p class="empty">
+          No subjects have been added to this semester yet.
+        </p>
+      )
+    }
+  </div>
+</Base>

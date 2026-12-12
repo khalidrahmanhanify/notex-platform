@@ -1,0 +1,70 @@
+{
+  "id": "semester-4/english-language",
+  "semesterId": "semester-4",
+  "name": "English Language",
+  "slug": "english-language",
+  "teacher": "Farmanullah Asee",
+  "room": "407",
+  "day": "Thursday",
+  "icon": "language",
+  "accentColor": "#EC4899",
+  "cover": "../../../assets/images/covers/english-language.png",
+  "order": 6,
+  "visible": true,
+  "files": [
+    {
+      "id": "71f4bcc4-54ba-4837-b263-f3655bd3383a",
+      "title": "Course Policy",
+      "path": "documents/semester-4/english-language/course-policy.pdf"
+    },
+    {
+      "id": "6e875aa8-718b-4a98-ab15-6b0bf677c3fc",
+      "title": "Lecture 1",
+      "path": "documents/semester-4/english-language/lecture-1.pdf",
+      "date": "2026-08-27"
+    },
+    {
+      "id": "4aae6af1-9870-4473-98a5-3b6302bed7e2",
+      "title": "Lecture 2",
+      "path": "documents/semester-4/english-language/lecture-2.pdf",
+      "date": "2026-09-03"
+    },
+    {
+      "id": "efc292cc-5f28-435e-a6f4-f7a80cc0bf41",
+      "title": "Lecture 3",
+      "path": "documents/semester-4/english-language/lecture-3.pdf",
+      "date": "2026-09-10"
+    },
+    {
+      "id": "9f16ee3b-c2a0-43e9-853b-5bef083c6f11",
+      "title": "Lecture 4",
+      "path": "documents/semester-4/english-language/lecture-4.pdf",
+      "date": "2026-09-17"
+    },
+    {
+      "id": "53ebf0a3-d632-4631-87e3-e3fde4835202",
+      "title": "Lecture 5",
+      "path": "documents/semester-4/english-language/lecture-5.pdf",
+      "date": "2026-09-24"
+    },
+    {
+      "id": "e094003d-3b98-49e0-9f49-94613d451d62",
+      "title": "Lecture 6",
+      "path": "documents/semester-4/english-language/lecture-6.pdf",
+      "date": "2026-10-01"
+    },
+    {
+      "id": "00e3b2fe-2ccb-48a9-9628-2366a5bb3059",
+      "title": "Lecture 7",
+      "path": "documents/semester-4/english-language/lecture-7.pdf",
+      "date": "2026-10-08"
+    },
+    {
+      "id": "605e16cd-1296-4218-a367-45bf3e42abcd",
+      "title": "Lecture 8",
+      "path": "documents/semester-4/english-language/lecture-8.pdf",
+      "date": "2026-10-15"
+    }
+  ],
+  "videos": []
+}

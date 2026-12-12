@@ -1,0 +1,9 @@
+{
+  "name": "@notex/design-tokens",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    "./ui.css": "./ui.css",
+    "./prose.css": "./prose.css"
+  }
+}

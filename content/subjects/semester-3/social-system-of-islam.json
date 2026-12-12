@@ -1,0 +1,117 @@
+{
+  "id": "semester-3/social-system-of-islam",
+  "semesterId": "semester-3",
+  "name": "Social System of Islam",
+  "slug": "social-system-of-islam",
+  "teacher": "Lutfullah Hamidi",
+  "room": "502",
+  "day": "Monday",
+  "icon": "users",
+  "cover": "../../../assets/images/covers/social-system-of-islam.jpg",
+  "order": 2,
+  "visible": true,
+  "files": [
+    {
+      "id": "7a48a499-3b8b-409f-8cfd-67e0428e7ade",
+      "title": "Course Policy",
+      "path": "documents/semester-3/social-system-of-islam/course-policy.pdf"
+    },
+    {
+      "id": "062bf40e-6855-4437-b377-ca0823b464bf",
+      "title": "Slide 1",
+      "path": "documents/semester-3/social-system-of-islam/lecture-1.pdf",
+      "date": "2026-03-09"
+    },
+    {
+      "id": "3d3a6f15-c0c9-4038-8b9b-f6435e76955c",
+      "title": "Slide 2",
+      "path": "documents/semester-3/social-system-of-islam/lecture-2.pdf",
+      "date": "2026-03-16"
+    },
+    {
+      "id": "01fb2ee2-32a2-4170-a418-973660334ed5",
+      "title": "Slide 3",
+      "path": "documents/semester-3/social-system-of-islam/lecture-3.pdf",
+      "date": "2026-03-23"
+    },
+    {
+      "id": "caae4895-419e-450d-ba3a-8aab1523a273",
+      "title": "Lecture 4",
+      "path": "documents/semester-3/social-system-of-islam/lecture-4.pdf",
+      "date": "2026-03-30"
+    },
+    {
+      "id": "e87bd175-65c1-4b22-a71e-a94fbfae009a",
+      "title": "Lecture 5",
+      "path": "documents/semester-3/social-system-of-islam/lecture-5.pdf",
+      "date": "2026-04-06"
+    },
+    {
+      "id": "1529a580-d71b-4944-8447-3c0051fb2dfe",
+      "title": "Lecture 6",
+      "path": "documents/semester-3/social-system-of-islam/lecture-6.pdf",
+      "date": "2026-04-13"
+    },
+    {
+      "id": "b267a8fd-a73a-404d-90ca-74a689003193",
+      "title": "Lecture 7",
+      "path": "documents/semester-3/social-system-of-islam/lecture-7.pdf",
+      "date": "2026-04-20"
+    },
+    {
+      "id": "15481d95-70dc-4f0a-adf6-1023b06d1227",
+      "title": "Lecture 8",
+      "path": "documents/semester-3/social-system-of-islam/lecture-8.pdf",
+      "date": "2026-04-27"
+    },
+    {
+      "id": "20b565f8-7bc7-474f-9ae1-0935fa0a6f5e",
+      "title": "Lecture 9",
+      "path": "documents/semester-3/social-system-of-islam/lecture-9.pdf",
+      "date": "2026-05-04"
+    },
+    {
+      "id": "986c393b-b948-41d9-89c0-de2efe498a01",
+      "title": "Lecture 10",
+      "path": "documents/semester-3/social-system-of-islam/lecture-10.pdf",
+      "date": "2026-05-11"
+    },
+    {
+      "id": "ee86fed6-969e-41b9-a57d-1385b2fbe12c",
+      "title": "Lecture 11",
+      "path": "documents/semester-3/social-system-of-islam/lecture-11.pdf",
+      "date": "2026-05-18"
+    },
+    {
+      "id": "eafc747b-419a-452f-be0a-f0ea0dfd2f39",
+      "title": "Lecture 12",
+      "path": "documents/semester-3/social-system-of-islam/lecture-12.pdf",
+      "date": "2026-05-25"
+    },
+    {
+      "id": "f9fcfc8a-62fc-408a-97e9-a1015522f0b4",
+      "title": "Lecture 13",
+      "path": "documents/semester-3/social-system-of-islam/lecture-13.pdf",
+      "date": "2026-06-01"
+    },
+    {
+      "id": "ecdd9f67-5fee-4d77-94ad-ace00ece6970",
+      "title": "Lecture 14",
+      "path": "documents/semester-3/social-system-of-islam/lecture-14.pdf",
+      "date": "2026-06-08"
+    },
+    {
+      "id": "d277dfcf-53ca-41b5-9c94-4400a46f2e6a",
+      "title": "Lecture 15",
+      "path": "documents/semester-3/social-system-of-islam/lecture-15.pdf",
+      "date": "2026-06-15"
+    },
+    {
+      "id": "3e06721c-031a-4b89-8bfa-2607d9d944ba",
+      "title": "Lecture 16",
+      "path": "documents/semester-3/social-system-of-islam/lecture-16.pdf",
+      "date": "2026-06-22"
+    }
+  ],
+  "videos": []
+}

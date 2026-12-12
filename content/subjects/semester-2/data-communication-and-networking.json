@@ -1,0 +1,123 @@
+{
+  "id": "semester-2/data-communication-and-networking",
+  "semesterId": "semester-2",
+  "name": "Data Communication and Networking",
+  "slug": "data-communication-and-networking",
+  "teacher": "Mirwais Shirzad",
+  "room": "602",
+  "day": "Monday",
+  "icon": "data-communication-and-networking",
+  "cover": "../../../assets/images/covers/data-communication-and-networking.jpg",
+  "order": 4,
+  "visible": true,
+  "files": [
+    {
+      "id": "aeaf5920-7e9a-4745-9404-14614c2165c6",
+      "title": "Course Policy",
+      "path": "documents/semester-2/data-communication-and-networking/course-policy.pdf"
+    },
+    {
+      "id": "7d1d83f7-c392-4211-95ab-03b218f811cf",
+      "title": "Lecture 1",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 1.pdf",
+      "date": "2025-08-11"
+    },
+    {
+      "id": "d5bfdc18-f9af-416d-a452-e60177b478ab",
+      "title": "Lecture 2",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 2.pdf",
+      "date": "2025-08-18"
+    },
+    {
+      "id": "503baf1e-808a-4c32-a595-44041c89963a",
+      "title": "Lecture 2 Part 2",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 2 Part 2.pdf",
+      "date": "2025-08-18"
+    },
+    {
+      "id": "cfb7d29b-803c-49f5-ab18-0979ee40a6e2",
+      "title": "Lecture 3",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 3.pdf",
+      "date": "2025-08-25"
+    },
+    {
+      "id": "7a2b9c31-967c-4fa7-a810-0a296a9929c7",
+      "title": "Lecture 4",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 4.pdf",
+      "date": "2025-09-01"
+    },
+    {
+      "id": "56d4a265-8142-4291-b601-d7e14f9f5b5e",
+      "title": "Lecture 5 (Updated)",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 5 Updated.pdf",
+      "date": "2025-09-08"
+    },
+    {
+      "id": "21eaab60-f202-431a-a96d-3edb896ce169",
+      "title": "Lecture 5 (Old)",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 5 Old.pdf",
+      "date": "2025-09-08"
+    },
+    {
+      "id": "4fb7a7c6-7097-4119-bdd9-345c36eb76b8",
+      "title": "Lecture 6",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 6.pdf",
+      "date": "2025-09-15"
+    },
+    {
+      "id": "d9520dce-7c94-4b7c-81a5-3f2293b083c0",
+      "title": "Lecture 7",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 7.pdf",
+      "date": "2025-09-22"
+    },
+    {
+      "id": "74c9d526-9994-4781-8fb1-8daaf082e783",
+      "title": "Lecture 8",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 8.pdf",
+      "date": "2025-09-29"
+    },
+    {
+      "id": "9447eeb2-a2e4-4745-931d-0421671c3a6a",
+      "title": "Lecture 9",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 9.pdf",
+      "date": "2025-10-27"
+    },
+    {
+      "id": "f5f08ca1-8beb-493f-8bf3-57a4cf26e160",
+      "title": "Lecture 10",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 10.pdf",
+      "date": "2025-11-03"
+    },
+    {
+      "id": "934880b5-d2cd-4597-b67b-14f5c93aa82a",
+      "title": "Lecture 11",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 11.pdf",
+      "date": "2025-11-10"
+    },
+    {
+      "id": "833d703c-530a-401e-b679-e86e9f591e60",
+      "title": "Lecture 12",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 12.pdf",
+      "date": "2025-11-17"
+    },
+    {
+      "id": "8f41f952-0bc2-46d1-b15b-7002c9dc6e8a",
+      "title": "Lecture 13",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 13.pdf",
+      "date": "2025-11-24"
+    },
+    {
+      "id": "4ac87ae0-bb47-4dfe-a15c-f2eae397fe8c",
+      "title": "Lecture 14",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 14.pdf",
+      "date": "2025-12-01"
+    },
+    {
+      "id": "146bda54-adff-4747-a1c9-5828aae77bbc",
+      "title": "Lecture 15",
+      "path": "documents/semester-2/data-communication-and-networking/Lecture 15.pdf",
+      "date": "2025-12-08"
+    }
+  ],
+  "videos": []
+}

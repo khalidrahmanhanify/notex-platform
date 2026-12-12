@@ -1,0 +1,35 @@
+---
+import { Icon } from "astro-icon/components";
+import { plural, subjectHref, subjectMorph, type SubjectData } from "@/lib/library";
+
+interface Props {
+  subject: SubjectData;
+  /** How many notes it has. */
+  notes: number;
+  /** Whether its name travels to the next page's heading. One per subject per page. */
+  morph?: boolean;
+}
+
+const { subject, notes, morph = true } = Astro.props;
+---
+
+<a
+  href={subjectHref(subject)}
+  class="card flex h-full items-center gap-3 px-4 py-3"
+  style={subject.accentColor ? `--accent: ${subject.accentColor}` : undefined}
+>
+  <span class="icon-chip size-10" aria-hidden="true">
+    <Icon name={subject.icon} />
+  </span>
+  <span class="flex min-w-0 flex-col">
+    <span
+      class="morph text-body leading-snug font-medium"
+      data-morph={morph ? subjectMorph(subject) : undefined}
+    >
+      {subject.name}
+    </span>
+    <span class="text-meta text-fg-3">
+      {notes > 0 ? plural(notes, "note") : "No notes yet"}
+    </span>
+  </span>
+</a>

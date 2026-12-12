@@ -1,0 +1,52 @@
+---
+import Base from "@/layouts/Base.astro";
+import { getLibrary, plural, site } from "@/lib/library";
+
+const library = await getLibrary();
+
+/* Counted from the content, so they are never out of date or made up. */
+const files = library.subjects.reduce((sum, subject) => sum + subject.files.length, 0);
+const videos = library.subjects.reduce((sum, subject) => sum + subject.videos.length, 0);
+
+const stats = [
+  plural(library.semesters.length, "semester"),
+  plural(library.subjects.length, "subject"),
+  plural(library.notes.length, "note"),
+  plural(files, "slide deck and file").replace("deck and files", "decks and files"),
+  plural(videos, "video"),
+];
+---
+
+<Base title="About" section="about">
+  <div class="wrap max-w-2xl!">
+    <header class="pt-10 pb-6">
+      <h1 class="page-title">About NoteX</h1>
+    </header>
+
+    <div class="prose">
+      <p>
+        NoteX is {site.author}'s university library: the notes written after each lecture, the
+        slides the lectures used, and the videos that helped, kept in one place and open to anyone
+        studying the same subjects.
+      </p>
+      <p>Right now it holds {stats.slice(0, -1).join(", ")} and {stats.at(-1)}.</p>
+
+      <h2>Finding things</h2>
+      <ul>
+        <li><strong>Search</strong> looks through the full text of every note. Press <kbd>Ctrl</kbd> + <kbd>K</kbd> anywhere.</li>
+        <li><strong>Semesters</strong> lists them in order; each opens to its subjects.</li>
+        <li><strong>Subjects</strong> lists every subject on one page.</li>
+      </ul>
+
+      <h2>Using the notes</h2>
+      <p>
+        Everything here is free to read and download. Notes can be saved as a PDF from the button
+        at the top of each one. The notes are a student's own, so check anything important against
+        your lecturer's materials.
+      </p>
+      <p>
+        The site's source is on <a href={site.github} rel="noopener">GitHub</a>.
+      </p>
+    </div>
+  </div>
+</Base>

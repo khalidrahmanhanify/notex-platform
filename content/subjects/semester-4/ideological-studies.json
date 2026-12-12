@@ -1,0 +1,82 @@
+{
+  "id": "semester-4/ideological-studies",
+  "semesterId": "semester-4",
+  "name": "Ideological Studies",
+  "slug": "ideological-studies",
+  "teacher": "Lutfullah Hamidi",
+  "room": "502",
+  "day": "Sunday",
+  "icon": "lightbulb",
+  "accentColor": "#EAB308",
+  "cover": "../../../assets/images/covers/ideological-studies.png",
+  "order": 3,
+  "visible": true,
+  "files": [
+    {
+      "id": "eb60cd7c-606a-46d4-842b-543eba633a99",
+      "title": "Course Policy",
+      "path": "documents/semester-4/ideological-studies/course-policy.pdf"
+    },
+    {
+      "id": "4044d659-3132-4c0a-8d10-26b292d41aae",
+      "title": "Lecture 1",
+      "path": "documents/semester-4/ideological-studies/lecture-1.pdf",
+      "date": "2026-08-23"
+    },
+    {
+      "id": "3e05ebc1-6217-4d5d-b6d3-fdc92a577e1d",
+      "title": "Lecture 2",
+      "path": "documents/semester-4/ideological-studies/lecture-2.pdf",
+      "date": "2026-08-30"
+    },
+    {
+      "id": "60c4f882-bd07-4818-bba0-3a018e1de2fd",
+      "title": "Lecture 3",
+      "path": "documents/semester-4/ideological-studies/lecture-3.pdf",
+      "date": "2026-09-06"
+    },
+    {
+      "id": "bce4ba32-5573-474f-a812-093da9002d0c",
+      "title": "Lecture 4",
+      "path": "documents/semester-4/ideological-studies/lecture-4.pdf",
+      "date": "2026-09-13"
+    },
+    {
+      "id": "6daa69fd-ea3d-427d-a8ca-0c1c015419bd",
+      "title": "Lecture 5",
+      "path": "documents/semester-4/ideological-studies/lecture-5.pdf",
+      "date": "2026-09-20"
+    },
+    {
+      "id": "2ceb2c33-facd-417c-9f20-b9a19b9aab6d",
+      "title": "Lecture 6",
+      "path": "documents/semester-4/ideological-studies/lecture-6.pdf",
+      "date": "2026-09-27"
+    },
+    {
+      "id": "2d395e1e-af37-4258-a9c3-d262925e5f56",
+      "title": "Lecture 7",
+      "path": "documents/semester-4/ideological-studies/lecture-7.pdf",
+      "date": "2026-10-04"
+    },
+    {
+      "id": "c566769e-a759-4709-abe1-7496707b5884",
+      "title": "Lecture 8",
+      "path": "documents/semester-4/ideological-studies/lecture-8.pdf",
+      "date": "2026-10-11"
+    },
+    {
+      "id": "12a3f361-e8c7-4f75-a939-1fc37a64e8f8",
+      "title": "Lecture 9",
+      "path": "documents/semester-4/ideological-studies/lecture-9.pdf",
+      "date": "2026-11-08"
+    },
+    {
+      "id": "2c71323b-f612-4b1d-bbab-2858be57f895",
+      "title": "Lecture 10",
+      "path": "documents/semester-4/ideological-studies/lecture-10.pdf",
+      "date": "2026-11-15"
+    }
+  ],
+  "videos": []
+}

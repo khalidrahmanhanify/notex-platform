@@ -1,0 +1,415 @@
+/* =========================================================
+   NoteX: the design, in one file
+   Tokens first (the brand's colours, as meanings rather than
+   hues), then the few pieces every page is built from, then
+   how a note reads, then how pages change into one another.
+   Layout is written in the pages themselves, with Tailwind.
+   ========================================================= */
+
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Tokens, base and the shared pieces: the same file NoteX Studio uses. */
+@import "@notex/design-tokens/ui.css";
+
+/* How a note reads: the same file NoteX Studio's preview uses. */
+@import "@notex/design-tokens/prose.css";
+
+/* =========================================================
+   WHERE A SECTION COMES TO REST
+   Going to a heading (from "On this page", or a link that
+   ends in #section) stops it just under the bar at the top.
+   On a phone the bar is taller: it has the links under it.
+   ========================================================= */
+
+@media (width < 40rem) {
+  html {
+    scroll-padding-top: calc(var(--header) + 64px);
+  }
+}
+
+/* =========================================================
+   ON THIS PAGE
+   A rail beside the list of a note's sections. Above the
+   section being read it is inked in, so it shows how far
+   through the note you are; a marker sits on the section
+   itself and stretches from one to the next as you move.
+   ========================================================= */
+
+.toc-track {
+  position: relative;
+  border-inline-start: 1px solid var(--line);
+}
+
+/* Both are 1px tall and drawn to size with scaleY, so they move on the compositor. */
+.toc-progress,
+.toc-marker {
+  position: absolute;
+  top: 0;
+  height: 1px;
+  transform-origin: top;
+  pointer-events: none;
+}
+
+.toc-progress {
+  inset-inline-start: -1px;
+  width: 1px;
+  background: color-mix(in srgb, var(--fg) 40%, transparent);
+  transform: scaleY(0);
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toc-marker {
+  inset-inline-start: -1.5px;
+  width: 2px;
+  background: var(--primary);
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toc-link {
+  display: block;
+  padding: 6px 12px;
+  color: var(--fg-3);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  transition: color 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toc-link:hover {
+  color: var(--fg);
+}
+
+.toc-link[data-read] {
+  color: var(--fg-2);
+}
+
+.toc-link[aria-current] {
+  color: var(--fg);
+}
+
+/*
+ * A heading that has just been gone to: its rule is drawn over in the accent
+ * from the start of the line to its end, then fades, so the eye finds where
+ * the page stopped. (A heading reached by scrolling isn't marked: the reader
+ * already knows where it is.)
+ */
+.prose h2.is-arrived {
+  position: relative;
+}
+
+.prose h2.is-arrived::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--primary);
+  transform-origin: left;
+  animation: heading-arrived 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.prose[dir="rtl"] h2.is-arrived::after {
+  transform-origin: right;
+}
+
+/* Focus is moved to the heading for keyboards and screen readers; the rule above shows it. */
+.prose h2[tabindex="-1"]:focus {
+  outline: none;
+}
+
+@keyframes heading-arrived {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  40% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* =========================================================
+   FROM ONE PAGE TO THE NEXT
+   Going deeper (a semester, then a subject, then a note), the
+   page you leave drifts up and away while the next one rises
+   into place; going back, the movement runs the other way, so
+   the direction always says where you are. The title that was
+   pressed doesn't fade with the rest: it grows from where it
+   was in the list into the next page's heading, and shrinks
+   back on the way out. Pages mark those two with the same
+   `data-morph` name, and Base.astro gives only that pair a
+   view-transition-name; this says how the journey looks.
+   ========================================================= */
+
+::view-transition-old(root) {
+  animation: page-out 0.2s var(--ease-in-out) both;
+}
+
+::view-transition-new(root) {
+  animation: page-in 0.42s var(--ease-out) 0.05s both;
+}
+
+[data-astro-transition="back"]::view-transition-old(root) {
+  animation-name: page-out-back;
+}
+
+[data-astro-transition="back"]::view-transition-new(root) {
+  animation-name: page-in-back;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.99);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes page-out-back {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes page-in-back {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.99);
+  }
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.48s;
+  animation-timing-function: var(--ease-out);
+}
+
+/* The header is the same on every page: it stays put, above the rest. */
+::view-transition-group(site-header) {
+  z-index: 10;
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/*
+ * A travelling title is text at two sizes. Each is stretched to the group's
+ * width and kept at its own proportions, so the words scale smoothly rather
+ * than squashing, and the two cross-fade on the way.
+ */
+::view-transition-old(.title),
+::view-transition-new(.title) {
+  width: 100%;
+  height: auto;
+  animation-duration: 0.3s;
+}
+
+/* =========================================================
+   ARRIVING ON A PAGE
+   The items of a list (cards, rows) come up one after
+   another, so the eye is led down the page instead of being
+   handed all of it at once. Only on the way in: going back,
+   the page is put back as it was, still, so the title can
+   shrink home into its place (Base.astro sets `data-enter`).
+   ========================================================= */
+
+[data-enter="rise"] .stagger > * {
+  animation: rise 0.5s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms + 60ms);
+}
+
+.stagger > :nth-child(2) { --i: 1; }
+.stagger > :nth-child(3) { --i: 2; }
+.stagger > :nth-child(4) { --i: 3; }
+.stagger > :nth-child(5) { --i: 4; }
+.stagger > :nth-child(6) { --i: 5; }
+.stagger > :nth-child(7) { --i: 6; }
+.stagger > :nth-child(8) { --i: 7; }
+.stagger > :nth-child(9) { --i: 8; }
+.stagger > :nth-child(10) { --i: 9; }
+.stagger > :nth-child(n + 11) { --i: 10; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* A bar that shows an amount fills up to it. */
+[data-enter="rise"] .fill-in {
+  transform-origin: left;
+  animation: fill-in 0.9s var(--ease-out) 0.25s backwards;
+}
+
+@keyframes fill-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* =========================================================
+   CHANGING THEME
+   The new theme opens as a circle out of the switch that was
+   pressed. Nothing else moves while it does.
+   ========================================================= */
+
+.theme-reveal * {
+  view-transition-name: none !important;
+}
+
+.theme-reveal::view-transition-old(root) {
+  animation: none;
+}
+
+.theme-reveal::view-transition-new(root) {
+  animation: theme-reveal 0.55s var(--ease-in-out) both;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+
+  to {
+    clip-path: circle(var(--reveal-r, 150vmax) at var(--reveal-x, 50%) var(--reveal-y, 0));
+  }
+}
+
+/* The switch's own icon (sun or moon) turns in as it appears. */
+.theme-reveal [data-theme-toggle] .line-icon {
+  animation: icon-turn 0.55s var(--ease-out) both;
+}
+
+@keyframes icon-turn {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.6);
+  }
+}
+
+/* =========================================================
+   WAITING FOR A PAGE
+   Pages usually arrive at once (they are fetched while the
+   pointer is still on the link). When one takes a moment, a
+   line along the top shows it is on its way.
+   ========================================================= */
+
+.page-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.page-progress[data-state="loading"] {
+  opacity: 1;
+  animation: page-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+.page-progress[data-state="done"] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 0.2s var(--ease-out),
+    opacity 0.3s ease 0.15s;
+}
+
+@keyframes page-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   PRINT
+   ========================================================= */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+
+    --bg: #fff;
+    --surface: #fff;
+    --surface-2: #f4f4f6;
+    --line: #dedede;
+    --fg: #25242b;
+    --fg-2: #4a4950;
+    --fg-3: #6d6c73;
+    --primary: #4a35b8;
+    --code-bg: #f6f7f9;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .wrap {
+    width: 100% !important;
+  }
+
+  .prose {
+    font-size: 11.5pt;
+    line-height: 1.6;
+  }
+
+  .prose :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+
+  .prose :is(.table-wrap, .astro-code, img, blockquote) {
+    break-inside: avoid;
+  }
+
+  .prose .astro-code::before,
+  .copy-code {
+    display: none !important;
+  }
+}

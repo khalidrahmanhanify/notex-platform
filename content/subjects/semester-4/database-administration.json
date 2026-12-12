@@ -1,0 +1,99 @@
+{
+  "id": "semester-4/database-administration",
+  "semesterId": "semester-4",
+  "name": "Database Administration",
+  "slug": "database-administration",
+  "teacher": "Muhammad Tahir",
+  "room": "406",
+  "day": "Saturday",
+  "icon": "database-2",
+  "accentColor": "#22C55E",
+  "cover": "../../../assets/images/covers/database-administration.png",
+  "order": 1,
+  "visible": true,
+  "files": [
+    {
+      "id": "066d65bd-488e-43f9-b181-cacb07099039",
+      "title": "Course Policy",
+      "path": "documents/semester-4/database-administration/course-policy.pdf"
+    },
+    {
+      "id": "5c16c196-aa71-41a6-9d56-bf6ae3a77262",
+      "title": "Lecture 1",
+      "path": "documents/semester-4/database-administration/lecture-1.pdf",
+      "date": "2026-08-22"
+    },
+    {
+      "id": "37e91b7c-412f-4b22-b140-2cda78b6cf1a",
+      "title": "Lecture 2",
+      "path": "documents/semester-4/database-administration/lecture-2.pdf",
+      "date": "2026-08-29"
+    },
+    {
+      "id": "b30fee2e-4cab-4445-a8d2-6c1f35b3f4a2",
+      "title": "Lecture 3 (ONLY PRACTICED NO SLIDE)",
+      "path": "documents/semester-4/database-administration/lecture-3.pdf",
+      "date": "2026-09-05"
+    },
+    {
+      "id": "7b1e134a-aed8-4026-a665-343dc61ad22d",
+      "title": "Lecture 4",
+      "path": "documents/semester-4/database-administration/lecture-4.pdf",
+      "date": "2026-09-12"
+    },
+    {
+      "id": "4019e344-4d01-49d9-b2c2-023384f7d317",
+      "title": "Lecture 5",
+      "path": "documents/semester-4/database-administration/lecture-5.pdf",
+      "date": "2026-09-19"
+    },
+    {
+      "id": "9b94e881-6053-47af-92ae-021b5fb552ae",
+      "title": "Lecture 6",
+      "path": "documents/semester-4/database-administration/lecture-6.pdf",
+      "date": "2026-09-26"
+    },
+    {
+      "id": "720f5625-e155-4f5e-b057-f1c7bcf72d6f",
+      "title": "Lecture 7",
+      "path": "documents/semester-4/database-administration/lecture-7.pdf",
+      "date": "2026-10-03"
+    },
+    {
+      "id": "5b0f60b1-f59e-4adb-8d6c-a21295914b4d",
+      "title": "Lecture 8",
+      "path": "documents/semester-4/database-administration/lecture-8.pdf",
+      "date": "2026-10-10"
+    },
+    {
+      "id": "adeedd7b-3d50-4f6d-8ec4-c4c9f6196545",
+      "title": "Lecture 9",
+      "path": "documents/semester-4/database-administration/lecture-9.pdf",
+      "date": "2026-11-07"
+    },
+    {
+      "id": "49f1a26a-6004-4a96-b31c-9f9f60a1f5de",
+      "title": "Lecture 10",
+      "path": "documents/semester-4/database-administration/lecture-10.pdf",
+      "date": "2026-11-14"
+    },
+    {
+      "id": "70a0bc11-15a8-448f-bb5b-0bd201d1c691",
+      "title": "Lecture 11",
+      "path": "documents/semester-4/database-administration/lecture-11.pdf",
+      "date": "2026-11-21"
+    }
+  ],
+  "videos": [
+    {
+      "id": "731d5a2e-b28a-4990-88da-df426512ffa6",
+      "title": "Installing and Connecting to Oracle DB | DBA Lecture 1",
+      "youtubeId": "GkxPs7qZNPc"
+    },
+    {
+      "id": "6568af91-b27e-4d27-8b2c-bb0565927259",
+      "title": "Basic SQL Commands and Querys | DBA Lecture 2",
+      "youtubeId": "p-3vmxsQUR0"
+    }
+  ]
+}

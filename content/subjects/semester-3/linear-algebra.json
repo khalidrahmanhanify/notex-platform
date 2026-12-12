@@ -1,0 +1,116 @@
+{
+  "id": "semester-3/linear-algebra",
+  "semesterId": "semester-3",
+  "name": "Linear Algebra",
+  "slug": "linear-algebra",
+  "teacher": "Noorullah Ibrahimi",
+  "room": "404",
+  "day": "Tuesday",
+  "icon": "calculator",
+  "cover": "../../../assets/images/covers/linear-algebra.jpg",
+  "order": 4,
+  "visible": true,
+  "files": [
+    {
+      "id": "e0b2b580-0220-47fc-9e3b-dd7bf7717dc7",
+      "title": "Course Policy",
+      "path": "documents/semester-3/linear-algebra/course-policy.pdf"
+    },
+    {
+      "id": "d996c1aa-0ff5-4e1d-962d-33c571d5b28e",
+      "title": "Slide 1",
+      "path": "documents/semester-3/linear-algebra/lecture-1.pdf",
+      "date": "2026-03-10"
+    },
+    {
+      "id": "c02fcf2a-bd69-4564-9604-71b5cc623912",
+      "title": "Slide 2",
+      "path": "documents/semester-3/linear-algebra/lecture-2.pdf",
+      "date": "2026-03-17"
+    },
+    {
+      "id": "f9f367dc-c315-4b77-82f4-f2683360ab68",
+      "title": "Slide 3",
+      "path": "documents/semester-3/linear-algebra/lecture-3.pdf",
+      "date": "2026-03-24"
+    },
+    {
+      "id": "e8220b85-605e-4041-99e3-d9f2eed0e631",
+      "title": "Slide 4",
+      "path": "documents/semester-3/linear-algebra/lecture-4.pdf",
+      "date": "2026-04-07"
+    },
+    {
+      "id": "d06fb640-8caf-4bd6-9845-f4072b220b11",
+      "title": "Slide 5",
+      "path": "documents/semester-3/linear-algebra/lecture-5.pdf",
+      "date": "2026-04-14"
+    },
+    {
+      "id": "dc952e8d-6343-4040-9c5d-f2ceefc2bf7b",
+      "title": "Slide 6",
+      "path": "documents/semester-3/linear-algebra/lecture-6.pdf",
+      "date": "2026-04-21"
+    },
+    {
+      "id": "a48ef3a5-015a-4fea-b030-aec467ce0858",
+      "title": "Slide 7",
+      "path": "documents/semester-3/linear-algebra/lecture-7.pdf",
+      "date": "2026-04-23"
+    },
+    {
+      "id": "759bec6c-0aa8-4684-8cf0-5781cf8fa53d",
+      "title": "Slide 8",
+      "path": "documents/semester-3/linear-algebra/lecture-8.pdf",
+      "date": "2026-04-28"
+    },
+    {
+      "id": "039a8631-f039-48e5-921c-70019fe38855",
+      "title": "Slide 9",
+      "path": "documents/semester-3/linear-algebra/lecture-9.pdf",
+      "date": "2026-06-02"
+    },
+    {
+      "id": "2523b6d8-f87d-4f43-8070-1eaeff49df1c",
+      "title": "Slide 9 - 10",
+      "path": "documents/semester-3/linear-algebra/lecture-9-10.pdf",
+      "date": "2026-06-09"
+    },
+    {
+      "id": "a5756b04-c178-4f2d-b805-166d4debb614",
+      "title": "Slide 11",
+      "path": "documents/semester-3/linear-algebra/lecture-11.pdf",
+      "date": "2026-06-16"
+    },
+    {
+      "id": "fa72dc9d-23fc-4396-899b-d0cb2fa43d8b",
+      "title": "Slide 12",
+      "path": "documents/semester-3/linear-algebra/lecture-12.pdf",
+      "date": "2026-06-23"
+    },
+    {
+      "id": "87990556-dcec-4606-bb5f-fd835b72e325",
+      "title": "Slide 13",
+      "path": "documents/semester-3/linear-algebra/lecture-13.pdf",
+      "date": "2026-06-30"
+    },
+    {
+      "id": "ea006ce4-3235-4872-b5fb-c6200e66a964",
+      "title": "Slide 14 - 15",
+      "path": "documents/semester-3/linear-algebra/lecture-14-15.pdf",
+      "date": "2026-07-07"
+    }
+  ],
+  "videos": [
+    {
+      "id": "879fe849-317c-4596-9a41-66621ca1f84a",
+      "title": "Linear Algebra Part 1 | Midterm",
+      "youtubeId": "3YOLpGf26pg"
+    },
+    {
+      "id": "037d39c3-bb41-4179-9cea-1ef451d7135b",
+      "title": "Linear Algebra Part 2 | Midterm",
+      "youtubeId": "TnTydQSLOtM"
+    }
+  ]
+}
