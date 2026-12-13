@@ -129,6 +129,9 @@ content changes. Stop it with `Ctrl+C` in the terminal.
   the movement runs the other way.
 - Going back to a list from an item far down it, the list opens at that item,
   so you can see the title land and carry on where you were.
+- Scrolling with the mouse wheel or a trackpad glides smoothly (phones keep
+  their own touch scrolling). Pressing a section in "On this page" glides
+  there the same way; the marker beside the list slides along as you read.
 - Lists (subjects, notes, semesters) come up one after another when a page
   opens. Going back, the page returns as it was, without replaying that.
 - Cards lift a little under the mouse and give when pressed; buttons give too.

@@ -398,3 +398,54 @@ const parent = crumbs.at(-1);
     <Search />
   </body>
 </html>
+
+<script>
+  /*
+   * Smooth scrolling, with Lenis: the wheel and the trackpad glide instead of
+   * stepping, and jumps the site makes ("On this page") use the same motion.
+   * Phones keep their own touch scrolling (already smooth, and what fingers
+   * expect). Lists that scroll inside the page (the outline, search results)
+   * scroll on their own. Off for anyone who asks for reduced motion.
+   *
+   * One instance for the whole visit: the router replaces the page, not the
+   * window. The note page reaches it as window.__notexLenis.
+   */
+  import Lenis from "lenis";
+  import "lenis/dist/lenis.css";
+
+  const quiet = matchMedia("(prefers-reduced-motion: reduce)");
+  let lenis: Lenis | null = null;
+
+  function start() {
+    if (lenis || quiet.matches) return;
+
+    lenis = new Lenis({
+      autoRaf: true,
+      lerp: 0.12,
+      smoothWheel: true,
+      syncTouch: false,
+      allowNestedScroll: true,
+      stopInertiaOnNavigate: true,
+      // A dialog (search) scrolls as it always would.
+      prevent: (node) => Boolean(node.closest("dialog, [data-lenis-prevent]")),
+    });
+
+    (window as unknown as { __notexLenis?: Lenis }).__notexLenis = lenis;
+  }
+
+  function stop() {
+    lenis?.destroy();
+    lenis = null;
+    (window as unknown as { __notexLenis?: Lenis }).__notexLenis = undefined;
+  }
+
+  start();
+  quiet.addEventListener("change", () => (quiet.matches ? stop() : start()));
+
+  // A new page: forget any glide still under way (the router has already put
+  // the new page where it belongs) and measure the new page's height.
+  document.addEventListener("astro:after-swap", () => {
+    lenis?.scrollTo(scrollY, { immediate: true, force: true });
+    lenis?.resize();
+  });
+</script>

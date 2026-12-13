@@ -78,12 +78,13 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     ]}
   >
     <div class="min-w-0">
-      <header class="mb-8 border-b border-line pb-6" data-pagefind-body data-pdf-heading={`${subject.name} · ${data.lectureLabel}`}>
+      <!-- Search indexes the title and the note; the lines around the title (dates, buttons) are kept out of it, so results read cleanly. -->
+      <header class="mb-8 border-b border-line pb-6" data-pagefind-body data-pagefind-meta="kind:Note" data-pdf-heading={`${subject.name} · ${data.lectureLabel}`}>
         <!-- On paper (and in the PDF) the page has no menus: say where the note belongs. -->
-        <p class="print-only mb-2 text-sm text-fg-3">
+        <p class="print-only mb-2 text-sm text-fg-3" data-pagefind-ignore>
           {subject.name} · {semester.name} · {data.lectureLabel} · {formatDate(data.lectureDate)}
         </p>
-        <p class="no-print mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-3">
+        <p class="no-print mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-3" data-pagefind-ignore>
           <span class="lecture w-auto">{data.lectureLabel}</span>
           <time datetime={data.lectureDate}>{formatDate(data.lectureDate)}</time>
           <span aria-hidden="true">·</span>
@@ -99,9 +100,7 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
           {data.title}
         </h1>
 
-        <span hidden data-pagefind-meta="kind">Note</span>
-
-        <div class="no-print mt-5 flex flex-wrap gap-2">
+        <div class="no-print mt-5 flex flex-wrap gap-2" data-pagefind-ignore>
           <!--
             A real PDF file, made when the site is built (scripts/build/pdfs.ts
             marks this "ready" once it exists). Until then (or in development)
@@ -348,16 +347,21 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
   }
 
   /**
-   * Moves the marker to the section being read. On the way it stretches:
-   * its leading end reaches the new section first and the other end follows,
-   * so the eye is led from where you were to where you are.
+   * How the marker gets to the section being read:
+   * - "jump" (a section was pressed): it stretches, its leading end reaching
+   *   the new section first and the other end following, so the eye is led
+   *   from where you were to where you are;
+   * - "follow" (the page is being scrolled): a short slide. (Stretching on
+   *   every section scrolled past restarted the stretch again and again, and
+   *   the marker wobbled as a long bar instead of following.)
+   * - "none": it is put in place (first view, resize).
    *
-   * The inked part of the rail always ends exactly where the marker begins.
-   * Both are moved by one set of keyframes with the same timing: when they
-   * were timed separately, going back up the ink pulled away ahead of the
-   * marker and left a gap in the rail for a moment.
+   * The inked part of the rail always ends exactly where the marker begins:
+   * both are moved by the same keyframes with the same timing.
    */
-  function drawMarker(animate: boolean) {
+  type Motion = "jump" | "follow" | "none";
+
+  function drawMarker(motion: Motion) {
     if (!outline?.marker) return;
 
     const { marker, progress } = outline;
@@ -380,7 +384,14 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     // The rail is inked down to the top of the section being read.
     if (progress) progress.style.transform = `scaleY(${to.top})`;
 
-    if (!animate || !wasShown || reducedMotion.matches || from.height <= 0) return;
+    if (motion === "none" || !wasShown || reducedMotion.matches || from.height <= 0) return;
+
+    if (motion === "follow") {
+      const slide = { duration: 220, easing: EASE };
+      marker.animate([{ transform: shape(from) }, { transform: shape(to) }], slide);
+      progress?.animate([{ transform: `scaleY(${from.top})` }, { transform: `scaleY(${to.top})` }], slide);
+      return;
+    }
 
     const top = Math.min(from.top, to.top);
     const stretch = { top, height: Math.max(from.top + from.height, to.top + to.height) - top };
@@ -430,7 +441,7 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
   }
 
   /** Marks a section as the one being read, in both lists. */
-  function mark(id: string | null, animate = true) {
+  function mark(id: string | null, motion: Motion = "follow") {
     if (!outline || id === outline.current) return;
 
     outline.current = id;
@@ -448,7 +459,7 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
       }
     }
 
-    drawMarker(animate);
+    drawMarker(motion);
 
     const side = id ? outline.side.get(id) : undefined;
     if (side) revealInList(side);
@@ -469,23 +480,37 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
   /** The glide in progress, if any. */
   let glide: { stop(): void } | null = null;
 
-  function stopScrolling() {
+  /** The site's smooth scrolling (Lenis, set up in Base.astro), when it is on. */
+  type Smooth = { scrollTo(target: number, options?: Record<string, unknown>): void };
+  const smooth = () => (window as unknown as { __notexLenis?: Smooth }).__notexLenis ?? null;
+
+  /**
+   * Stops a glide. A key or a press (on the scrollbar, say) also stops the
+   * smooth scroll where it is; a wheel or a finger simply take it over.
+   */
+  function stopScrolling(cause?: string) {
     glide?.stop();
     glide = null;
+    if (cause === "keydown" || cause === "mousedown") smooth()?.scrollTo(scrollY, { immediate: true, force: true });
   }
 
   /**
-   * Glides to a heading. The time grows with the distance but stays short, and
-   * the motion starts at once and settles gently. Turning the wheel, touching
-   * the screen or pressing a key takes the page back.
+   * Glides to a heading, through the site's smooth scrolling when it is on
+   * (so a jump moves like the wheel does), or frame by frame otherwise. The
+   * time grows with the distance but stays short, and the motion starts at
+   * once and settles gently. Turning the wheel, touching the screen or
+   * pressing a key takes the page back.
    */
   function goTo(heading: HTMLElement) {
     stopScrolling();
 
+    const lenis = smooth();
     const start = scrollY;
     const max = document.documentElement.scrollHeight - innerHeight;
     const end = Math.round(Math.min(max, Math.max(0, start + heading.getBoundingClientRect().top - landing())));
     const distance = end - start;
+
+    const jump = (y: number) => (lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : scrollTo(0, y));
 
     const arrive = () => {
       if (outline) outline.pinned = { id: heading.id, y: scrollY };
@@ -497,13 +522,12 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     };
 
     if (reducedMotion.matches || Math.abs(distance) < 2) {
-      scrollTo(0, end);
+      jump(end);
       arrive();
       return;
     }
 
     const duration = Math.min(900, Math.max(340, Math.sqrt(Math.abs(distance)) * 14));
-    const began = performance.now();
     const ease = (t: number) => 1 - Math.pow(1 - t, 4);
 
     let frame = 0;
@@ -519,24 +543,29 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     const finish = () => {
       if (glide !== own) return;
 
-      stopScrolling();
-      scrollTo(0, end);
+      own.stop();
+      glide = null;
+      jump(end);
       arrive();
     };
 
-    const step = (now: number) => {
-      const t = Math.min(1, (now - began) / duration);
-
-      scrollTo(0, start + distance * ease(t));
-
-      if (t < 1) frame = requestAnimationFrame(step);
-      else finish();
-    };
-
     glide = own;
-    frame = requestAnimationFrame(step);
+
+    if (lenis) {
+      lenis.scrollTo(end, { duration: duration / 1000, easing: ease, force: true, onComplete: finish });
+    } else {
+      const began = performance.now();
+      const step = (now: number) => {
+        const t = Math.min(1, (now - began) / duration);
+        scrollTo(0, start + distance * ease(t));
+        if (t < 1) frame = requestAnimationFrame(step);
+        else finish();
+      };
+      frame = requestAnimationFrame(step);
+    }
+
     // Frames stop coming in a tab that isn't being looked at: get there anyway.
-    timer = window.setTimeout(finish, duration + 300);
+    timer = window.setTimeout(finish, duration + 400);
   }
 
   /** Reads the page's outline. Called on every page, with or without one. */
@@ -583,11 +612,11 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     const asked = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
 
     if (asked && headings.includes(asked)) {
-      mark(asked.id, false);
+      mark(asked.id, "none");
       outline.pinned = { id: asked.id, y: scrollY };
       flash(asked);
     } else {
-      mark(sectionInView(headings).id, false);
+      mark(sectionInView(headings).id, "none");
     }
   }
 
@@ -607,8 +636,11 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
       event.preventDefault();
       history.replaceState(history.state, "", link.hash);
 
+      // On a phone the list folds away once a section is chosen.
+      link.closest("details")?.removeAttribute("open");
+
       outline.pinned = null;
-      mark(heading.id);
+      mark(heading.id, "jump");
       goTo(heading);
     },
     true,
@@ -633,12 +665,12 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
 
   // The reader takes over: a glide in progress stops where it is.
   for (const type of ["wheel", "touchstart", "keydown", "mousedown"] as const) {
-    addEventListener(type, () => glide && stopScrolling(), { passive: true });
+    addEventListener(type, () => glide && stopScrolling(type), { passive: true });
   }
 
   // Lines can rewrap when the window changes or the fonts arrive.
-  addEventListener("resize", () => drawMarker(false));
-  document.fonts?.ready.then(() => drawMarker(false));
+  addEventListener("resize", () => drawMarker("none"));
+  document.fonts?.ready.then(() => drawMarker("none"));
 
   document.addEventListener("click", async (event) => {
     if (!(event.target instanceof Element)) return;

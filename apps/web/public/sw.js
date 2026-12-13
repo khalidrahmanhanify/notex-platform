@@ -140,7 +140,12 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/_astro/")) return event.respondWith(forever(request, event));
   if (url.pathname.startsWith("/pagefind/")) return event.respondWith(refreshLater(request, event));
   if (url.pathname.startsWith("/materials/") || url.pathname.startsWith("/pdf/")) return;
-  if (url.pathname === "/sw.js") return;
+  // Netlify's own files (its badge script lives at /.netlify/scripts/…) are none of ours.
+  if (url.pathname.startsWith("/.netlify/") || url.pathname === "/sw.js") return;
 
-  if (request.mode === "navigate" || isPage(url)) event.respondWith(page(request, event));
+  // A page: the browser opening it, or the site's router fetching it. Never a
+  // script, style or picture that happens to have no extension (answering
+  // one of those with a page is what the browser then refuses to run).
+  const fetchedPage = request.destination === "" && isPage(url);
+  if (request.mode === "navigate" || fetchedPage) event.respondWith(page(request, event));
 });

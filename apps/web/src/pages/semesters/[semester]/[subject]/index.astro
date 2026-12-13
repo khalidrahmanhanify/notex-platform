@@ -56,8 +56,7 @@ const facts = [subject.teacher, subject.room && roomLabel(subject.room), subject
   section="semesters"
 >
   <div class="wrap" style={subject.accentColor ? `--accent: ${subject.accentColor}` : undefined}>
-    <header class="flex items-center gap-4 pt-6 pb-8" data-pagefind-body>
-      <span hidden data-pagefind-meta="kind">Subject</span>
+    <header class="flex items-center gap-4 pt-6 pb-8" data-pagefind-body data-pagefind-meta="kind:Subject">
       <span class="icon-chip size-14 max-sm:hidden" aria-hidden="true">
         <Icon name={subject.icon} />
       </span>

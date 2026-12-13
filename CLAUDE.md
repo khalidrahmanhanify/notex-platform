@@ -151,7 +151,24 @@ scripts/
   `drawMarker` (`[note].astro`); the ink ends exactly at the marker's top at
   every moment. Before, the ink had its own CSS transition, and going back up
   it pulled away ahead of the marker, leaving a gap. Don't give
-  `.toc-progress` a CSS transition again.
+  `.toc-progress` a CSS transition again. (2026-12-13, owner: "it has visual
+  bugs") Positions are measured with `getBoundingClientRect` (offsetTop
+  rounds), and the marker is inset 4px so it hugs the link's words. Three
+  motions (`Motion`): `"jump"` for a press (the stretch), `"follow"` while
+  scrolling (a 220ms slide: stretching on every section scrolled past made
+  the marker wobble as a long bar), `"none"` to place it. On phones the list
+  folds away after a choice. No library is used for the outline itself: the
+  ones that exist (tocbot, gumshoe) rebuild the list in the browser (empty
+  until the script arrives, bad on slow connections) or are unmaintained.
+- **Smooth scrolling** (2026-12-13, owner asked for a library): **Lenis**,
+  set up once in `Base.astro` (`window.__notexLenis`), with `lenis.css`.
+  Wheel and trackpad only (`syncTouch: false`: phones keep native touch);
+  nested scrolling lists scroll natively (`allowNestedScroll`); dialogs are
+  left alone; off under reduced motion. After every swap it is told
+  `scrollTo(scrollY, { immediate: true })`, or a glide still under way would
+  drag the new page back to the old position. "On this page" glides through
+  `lenis.scrollTo` when Lenis is on (frame-by-frame fallback otherwise). Any
+  code that scrolls the window while Lenis is on should go through it too.
 - **Copy link** copies `origin + pathname`: never the `#section` last gone to.
 - **PDFs** (2026-12-12; owner: "we should have our own pdf thing instead of
   using print"). `scripts/build/pdfs.ts` runs at the end of `build:web`: it
@@ -177,7 +194,10 @@ scripts/
     `/_astro/*` cache-first forever (content-hashed); Pagefind
     stale-while-revalidate; `/materials` and `/pdf` left to the HTTP cache
     (`netlify.toml` gives them a day). `/offline/` is shown for pages never
-    opened. Bump `VERSION` in `sw.js` to drop every kept copy.
+    opened. Bump `VERSION` in `sw.js` to drop every kept copy. It answers only
+    real page requests (`mode: "navigate"`, or a fetch with no destination and
+    no file extension) and never `/.netlify/*`: answering Netlify's injected
+    badge script with a page broke it offline.
   - Pictures, including those in notes, are made in several widths
     (`image.layout: "constrained"` and `breakpoints` in `astro.config.mjs`);
     a phone downloads a 480 px one, not the original.
@@ -188,7 +208,14 @@ scripts/
   note's fields as the heading the transition lands on. The file is untouched.
 - **Search** (`components/Search.astro`): Pagefind full-text on the built
   site; in `dev`, where no index exists, it falls back to titles and
-  descriptions from `/search.json`.
+  descriptions from `/search.json`. Built for slow connections (2026-12-13:
+  on the live site a first search showed nothing for seconds): the engine
+  loads once, starting when a search button is pointed at or touched; the
+  box says "Searching…" at once and "Still searching…" after 3.5s; the first
+  6 results are shown before the other 14; a failure says so. Only the title
+  and the note are indexed: the date line, buttons and print-only line carry
+  `data-pagefind-ignore`, and a page's kind is `data-pagefind-meta="kind:Note"`
+  on the header (no hidden text), so excerpts read cleanly.
 - **Simplicity is a requirement, not a preference.** The owner said the
   earlier design had "too much happening at once" and chose "simplicity wins"
   when it conflicts with the brief's long lists of sections. Each page answers
@@ -220,7 +247,8 @@ scripts/
     `@supports not selector(::-webkit-scrollbar)`. **Don't set
     `scrollbar-color` outside that block:** in Chromium it switches the
     webkit styling off and brings the arrow buttons back. `.quiet-scroll` is
-    a narrower, fainter one for side lists. The site reserves the page's
+    a narrower, fainter one for side lists. The thumb is 5px inside a 12px
+    track (a transparent border) and widens to 7px under the pointer. The site reserves the page's
     scrollbar room (`scrollbar-gutter: stable` in `global.css`, not in
     `ui.css`: in Studio's non-scrolling window it would leave an empty strip).
   - A subject's icon square takes the subject's own `accentColor`, and is grey
@@ -338,10 +366,15 @@ scripts/
    and local settings go in `.notex/`, which git ignores.
 5. **Studio pushes library changes by itself** (the owner asked for it). Code
    is different: never push code or deploy without the owner saying so.
-6. **pnpm 12 only runs install scripts listed under `allowBuilds`** in
+6. **The "Powered by Netlify" badge** (bottom right of the live site) is
+   injected by Netlify on free accounts (`/.netlify/scripts/hud`); its own
+   code says it can't be hidden on the free plan. Don't hide it with code:
+   that goes against the plan. It goes away with a paid Netlify plan, or by
+   hosting the built site elsewhere (asked the owner, 2026-12-13).
+7. **pnpm 12 only runs install scripts listed under `allowBuilds`** in
    `pnpm-workspace.yaml`, and fails the install (so Netlify's build) for an
    unlisted one. The old `onlyBuiltDependencies` key is ignored.
-7. `publishFee` / `publishGpa` on a semester decide whether those numbers are
+8. `publishFee` / `publishGpa` on a semester decide whether those numbers are
    shown. Respect them in any new page.
 
 ## Known oddities in the content (found during migration)

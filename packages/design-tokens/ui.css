@@ -179,14 +179,16 @@
     display: none;
   }
 
+  /* A slim 5px thumb that widens to 7px and darkens under the pointer. */
   ::-webkit-scrollbar-thumb {
     min-height: 40px;
-    border: 3px solid transparent;
+    border: 3.5px solid transparent;
     border-radius: 999px;
     background: var(--scrollbar) padding-box;
   }
 
   ::-webkit-scrollbar-thumb:hover {
+    border-width: 2.5px;
     background-color: var(--scrollbar-hover);
   }
 
@@ -204,8 +206,12 @@
   }
 
   .quiet-scroll::-webkit-scrollbar-thumb {
-    border-width: 2px;
+    border-width: 2.5px;
     background-color: color-mix(in srgb, var(--fg) 14%, transparent);
+  }
+
+  .quiet-scroll::-webkit-scrollbar-thumb:hover {
+    border-width: 2px;
   }
 
   .quiet-scroll::-webkit-scrollbar-thumb:hover {
