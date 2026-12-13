@@ -138,7 +138,7 @@ export function IconPicker({ value, custom, onChange, onImported, onError }: Ico
    ========================================================= */
 
 const SWATCHES = [
-  "#7960EF",
+  "#7852EE",
   "#3B82F6",
   "#0EA5E9",
   "#14B8A6",
@@ -180,7 +180,7 @@ export function ColourPicker({ value, onChange }: { value: string; onChange(colo
       <label className="btn min-h-9 cursor-pointer gap-2 px-3 text-meta">
         <input
           type="color"
-          value={value || "#7960EF"}
+          value={value || "#7852EE"}
           onChange={(event) => onChange(event.target.value.toUpperCase())}
           className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
           aria-label="Any colour"

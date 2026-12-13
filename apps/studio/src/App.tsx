@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, isDesktop, type Overview, type PublishStatus, type Semester, type Subject } from "./api.ts";
-import { Line, Logo, SubjectIcon } from "./icons.tsx";
+import { Line, Logo, StudioWordmark, SubjectIcon } from "./icons.tsx";
 import { NoteEditor, Notes } from "./notes.tsx";
 import { ColourPicker, CoverPicker, IconPicker } from "./pickers.tsx";
 
@@ -214,9 +214,8 @@ export function App() {
   return (
     <div className="grid h-full grid-cols-[232px_minmax(0,1fr)]">
       <aside className="flex min-h-0 flex-col border-r border-line bg-surface">
-        <div className="flex items-center gap-2 px-4 pt-5 pb-4 text-base font-semibold">
-          <Logo />
-          NoteX Studio
+        <div className="flex items-center px-4 pt-5 pb-4 text-fg">
+          <StudioWordmark height={26} />
         </div>
 
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Sections">
@@ -478,7 +477,7 @@ function Welcome({ onChoose, toast }: { onChoose(): void; toast: { text: string;
     <div className="grid h-full place-items-center p-8">
       <div className="max-w-md text-center">
         <div className="mb-5 flex justify-center">
-          <Logo size={64} />
+          <Logo size={72} />
         </div>
         <h1 className="page-title">Choose your library</h1>
         <p className="mt-3 text-fg-2">

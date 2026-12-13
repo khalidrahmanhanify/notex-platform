@@ -7,10 +7,16 @@
    the same in both.
 
    The rule it keeps: surfaces, borders and text are plain
-   greys. The brand's purple marks only what is chosen or
+   greys. The brand's violet marks only what is chosen or
    pressed (the main button, the open tab or page, a link,
    keyboard focus). Colour otherwise belongs to the content:
    a subject's own colour, its cover, the note being read.
+
+   The palette is the NoteX Violet brand kit's (assets/branding,
+   2026-12-13), which follows Obsidian's: violet #7852EE and
+   charcoal #222222 on white; light violet #A882FF and white
+   on Obsidian's charcoal greys in the dark. Both violets pass
+   AA for text on their backgrounds (4.95:1 and 5.5:1).
    ========================================================= */
 
 /* ---------- Tokens ---------- */
@@ -18,54 +24,64 @@
 :root {
   color-scheme: light;
 
-  --bg: #fafafa;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f4f4f5;
-  --line: #e8e8ea;
-  --line-strong: #d4d4d8;
+  --surface-2: #f6f6f6;
+  --line: #e3e3e3;
+  --line-strong: #cfcfcf;
 
-  --fg: #171717;
-  --fg-2: #525252;
-  --fg-3: #737373;
+  /* Charcoal, and two softer greys that still pass AA on white. */
+  --fg: #222222;
+  --fg-2: #5c5c5c;
+  --fg-3: #6e6e6e;
 
-  /* The brand's purple, a shade deeper so text in it passes AA on white. */
-  --primary: #6a50e6;
-  --primary-hover: #5a40d6;
-  --primary-soft: #f1eefd;
+  --primary: #7852ee;
+  --primary-hover: #6740e3;
+  --primary-soft: #f2edfe;
   --on-primary: #ffffff;
   --success: #15803d;
   --danger: #c62828;
 
-  --code-bg: #f6f6f7;
+  /* The X in the logo. */
+  --brand-mark: #7852ee;
+
+  --code-bg: #f6f6f6;
   --header: 56px;
 
   /* Motion: one curve for things arriving, one for things changing place. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --shadow-lift: 0 10px 24px -12px rgb(0 0 0 / 0.18), 0 2px 6px -2px rgb(0 0 0 / 0.06);
+
+  /* Scrollbars: the text colour, faint; stronger under the pointer where browsers allow. */
+  --scrollbar: color-mix(in srgb, var(--fg) 26%, transparent);
+  --scrollbar-hover: color-mix(in srgb, var(--fg) 42%, transparent);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #141415;
-  --surface: #19191b;
-  --surface-2: #232325;
-  --line: #2a2a2d;
-  --line-strong: #3b3b3f;
+  /* Obsidian's dark greys, around the brand's charcoal (#222222, the cards). */
+  --bg: #1e1e1e;
+  --surface: #222222;
+  --surface-2: #2a2a2a;
+  --line: #333333;
+  --line-strong: #444444;
 
-  --fg: #ededed;
-  --fg-2: #a1a1a6;
-  --fg-3: #8a8a90;
+  --fg: #e6e6e6;
+  --fg-2: #b3b3b3;
+  --fg-3: #8f8f8f;
 
-  --primary: #a08ef6;
-  --primary-hover: #b2a3f8;
-  --primary-soft: #26233a;
-  --on-primary: #141415;
+  --primary: #a882ff;
+  --primary-hover: #b997ff;
+  --primary-soft: #2e2740;
+  --on-primary: #1e1e1e;
   --success: #4cc38a;
   --danger: #f2555a;
 
-  --code-bg: #111112;
+  --brand-mark: #a882ff;
+
+  --code-bg: #1a1a1a;
   --shadow-lift: 0 12px 28px -12px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.3);
 }
 
@@ -134,6 +150,82 @@
 
   [hidden] {
     display: none !important;
+  }
+
+  /*
+   * Scrollbars, everywhere (the site and Studio): slim, rounded, in the
+   * theme's own greys on a clear track, so they belong to the page instead of
+   * the operating system. (The site also keeps room for the page's scrollbar:
+   * global.css.)
+   */
+  /*
+   * Chrome, Edge, Safari and Studio's window draw these: a rounded thumb
+   * floating in a clear track, no arrow buttons, darker under the pointer
+   * and while dragged. (Setting the standard scrollbar-color in these
+   * browsers would switch this off and bring the arrows back, so the
+   * standard properties are kept for Firefox, below.)
+   */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--scrollbar) padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-hover);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--fg-3);
+  }
+
+  /*
+   * A side list's scrollbar is narrower and fainter, so it doesn't compete
+   * with the page's. (Chromium doesn't repaint a scrollbar when the pointer
+   * merely enters its box, so "only on hover" would leave it invisible.)
+   */
+  .quiet-scroll::-webkit-scrollbar {
+    width: 9px;
+  }
+
+  .quiet-scroll::-webkit-scrollbar-thumb {
+    border-width: 2px;
+    background-color: color-mix(in srgb, var(--fg) 14%, transparent);
+  }
+
+  .quiet-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-hover);
+  }
+
+  /* Firefox: the same idea with the standard properties. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar) transparent;
+    }
+
+    .quiet-scroll {
+      scrollbar-color: transparent transparent;
+    }
+
+    .quiet-scroll:is(:hover, :focus-within) {
+      scrollbar-color: var(--scrollbar) transparent;
+    }
   }
 
   kbd {

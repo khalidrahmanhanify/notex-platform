@@ -27,8 +27,13 @@ const astro = path.join(MODULES, "astro", "bin", "astro.mjs");
 
 run(astro, [command, ...rest]);
 
-// Search reads an index of the built pages: make it once they exist.
+// Search reads an index of the built pages: make it once they exist. Then a
+// PDF of every note (scripts/build/pdfs.ts), which never fails the build.
 if (command === "build") {
   const pagefind = path.join(MODULES, "pagefind", "lib", "runner", "bin.cjs");
   run(pagefind, ["--site", "dist"]);
+
+  if (process.env.NOTEX_SKIP_PDF !== "1") {
+    spawnSync(process.execPath, [path.join(ROOT, "scripts", "build", "pdfs.ts")], { cwd: ROOT, stdio: "inherit" });
+  }
 }

@@ -89,7 +89,13 @@ content changes. Stop it with `Ctrl+C` in the terminal.
   only appears if the subject has something for it.
 - **A note:** a clean reading page with the date and reading time, an
   "On this page" outline that follows your reading, previous/next lecture
-  links, **Save as PDF**, **Copy link**, and a copy button on code blocks.
+  links, **Download PDF**, **Copy link**, and a copy button on code blocks.
+  - **Download PDF** downloads a real PDF of the note (A4, with the subject
+    and lecture at the top of each page and page numbers), named like
+    "Web Technologies - Lecture 3 - Closures.pdf". The PDFs are made when the
+    site is built, so a note's PDF is ready a few minutes after you publish it.
+  - **Copy link** copies the note's address (without the section you last
+    jumped to).
 - **About:** what the site is, with counts taken from the real content.
 
 **Reading**
@@ -102,12 +108,27 @@ content changes. Stop it with `Ctrl+C` in the terminal.
 - Works on phones: the header links move under the bar, tables become stacked
   cards, nothing scrolls sideways.
 
+**On slow or no internet**
+
+- Pages and notes you've opened before open at once next time, and keep
+  working with no connection at all. When the connection is good you always
+  get the newest version; when it's slow (over about 3 seconds), the saved copy
+  is shown instead of a blank screen.
+- Pictures come in the size your screen needs: a phone downloads a small one.
+- A page starts loading when you hover over (or touch) its link, so it's
+  usually there by the time you open it.
+- Slides and PDFs you've opened are kept by the browser for a day, so opening
+  one again doesn't download it again.
+
 **Movement**
 
 - When you open a semester, subject or note, its title grows from where you
   clicked into the heading of the next page, and shrinks back when you return.
 - Going deeper, the page you leave drifts up and the next one rises into
-  place; going back, the movement runs the other way.
+  place; going back (the browser's Back, the **Back** button or the trail),
+  the movement runs the other way.
+- Going back to a list from an item far down it, the list opens at that item,
+  so you can see the title land and carry on where you were.
 - Lists (subjects, notes, semesters) come up one after another when a page
   opens. Going back, the page returns as it was, without replaying that.
 - Cards lift a little under the mouse and give when pressed; buttons give too.
@@ -304,11 +325,11 @@ you change the website's code, commit and push that yourself.
    A GitHub sign-in window opens the first time: sign in once. The folder
    holds about 200 MB of slides, so this first push takes a while.
 
-3. In Netlify, open your site → Site configuration → Build & deploy →
-   Continuous deployment → **Manage repository → Link to a different
-   repository**, and pick `khalidrahmanhanify/notex-platform`, branch `main`.
-   Leave "Base directory" empty: the file
-   `netlify.toml` in this folder tells Netlify the rest.
+3. **Done on 12 December 2026:** Netlify builds this folder as the site
+   `notex-kardan` (https://notex-kardan.netlify.app). (For reference: Add new
+   project → Import an existing project → GitHub → `notex-platform`, and for
+   "Project to deploy" choose **Other (configure manually)**: the file
+   `netlify.toml` in this folder tells Netlify the rest.)
 
 4. Wait for the deploy to finish, then check the live site: the first page, a
    note, a PDF, and search.

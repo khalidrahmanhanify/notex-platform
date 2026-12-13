@@ -71,6 +71,16 @@ export const semesterHref = (semester: Semester) => `/semesters/${semester.slug}
 export const subjectHref = (subject: { id: string }) => `/semesters/${subject.id}/`;
 export const noteHref = (note: Resource) => `/semesters/${note.subjectId}/${note.slug}`;
 export const fileHref = (file: { path: string }) => `/materials/${file.path.replace(/^documents\//, "")}`;
+/** A note's PDF, made after the build by scripts/build/pdfs.ts. */
+export const pdfHref = (note: Resource) => `/pdf/${note.subjectId}/${note.slug}.pdf`;
+
+/** What a downloaded PDF is called: "Web Technologies - Lecture 3 - Closures.pdf". */
+export const pdfFileName = (subject: { name: string }, note: Resource) =>
+  `${[subject.name, note.lectureLabel, note.title].filter(Boolean).join(" - ")}`
+    .replace(/[\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 150) + ".pdf";
 
 /*
  * Names for the pieces that travel between pages: the title pressed in a

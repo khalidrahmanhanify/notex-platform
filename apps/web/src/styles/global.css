@@ -29,6 +29,14 @@
   }
 }
 
+/* The page keeps room for its scrollbar even when it doesn't need one, so
+   going from a short page to a long one doesn't nudge everything sideways
+   (it would show in the page transitions). Phones' scrollbars float over the
+   page and take no room, so nothing changes there. */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* =========================================================
    ON THIS PAGE
    A rail beside the list of a note's sections. Above the
@@ -57,7 +65,7 @@
   width: 1px;
   background: color-mix(in srgb, var(--fg) 40%, transparent);
   transform: scaleY(0);
-  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Moved by the page's script, in step with the marker. */
 }
 
 .toc-marker {
@@ -363,10 +371,68 @@
 }
 
 /* =========================================================
-   PRINT
+   PRINT, AND EACH NOTE'S PDF
+   scripts/build/pdfs.ts makes a note's PDF from this same
+   print layout, so what's here is what the PDF looks like.
    ========================================================= */
 
+/* Only on paper: where a note belongs, in place of the menus. */
+.print-only {
+  display: none;
+}
+
 @media print {
+  .print-only {
+    display: block !important;
+  }
+
+  html {
+    scroll-padding-top: 0;
+  }
+
+  main {
+    padding-bottom: 0 !important;
+  }
+
+  /* Long lines of code wrap instead of running off the page. */
+  .prose .astro-code,
+  .prose pre {
+    overflow: visible !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+  }
+
+  .prose .astro-code code {
+    white-space: inherit !important;
+  }
+
+  /* Wide tables and formulas are shown whole, not cut at a scroll edge. */
+  .prose .table-wrap,
+  .prose .katex-display {
+    overflow: visible !important;
+  }
+
+  .prose table {
+    width: 100%;
+    font-size: 10pt;
+  }
+
+  .prose a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+  }
+
+  .prose blockquote,
+  .prose details.callout {
+    break-inside: avoid;
+  }
+
+  .prose p,
+  .prose li {
+    orphans: 3;
+    widows: 3;
+  }
   @page {
     size: A4;
     margin: 16mm;
@@ -383,7 +449,8 @@
     --fg: #25242b;
     --fg-2: #4a4950;
     --fg-3: #6d6c73;
-    --primary: #4a35b8;
+    --primary: #6740e3;
+    --brand-mark: #7852ee;
     --code-bg: #f6f7f9;
   }
 

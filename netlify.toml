@@ -14,6 +14,11 @@
   # Electron program itself (about 100 MB): don't download it.
   ELECTRON_SKIP_BINARY_DOWNLOAD = "1"
 
+# Keeps each note's PDF and the browser that draws them between builds, so a
+# build after adding a note only draws that note (scripts/build/pdfs.ts).
+[[plugins]]
+  package = "./netlify/plugins/notex-cache"
+
 # Files with a fingerprint in their name never change: cache them for good.
 [[headers]]
   for = "/_astro/*"
@@ -24,6 +29,27 @@
   for = "/pagefind/*"
   [headers.values]
     Cache-Control = "public, max-age=3600"
+
+# Slides, PDFs and the notes' PDF versions: kept by the browser for a day, so
+# a file opened twice isn't downloaded twice on a slow connection. After a
+# day the browser asks again, and only downloads it if it changed.
+[[headers]]
+  for = "/materials/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/pdf/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+    # A note's PDF is always saved as a file, on phones too, never opened in a viewer.
+    Content-Disposition = "attachment"
+
+# The service worker must always be the latest, or a fix to it would never arrive.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
 
 [[headers]]
   for = "/*"

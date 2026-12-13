@@ -1,0 +1,22 @@
+---
+/**
+ * Shown by the service worker (public/sw.js) when there is no connection and
+ * the page asked for was never opened on this device.
+ */
+import Base from "@/layouts/Base.astro";
+---
+
+<Base title="You're offline" description="No connection right now.">
+  <div class="wrap max-w-xl! pt-[clamp(48px,14vh,140px)]">
+    <p class="eyebrow">No connection</p>
+    <h1 class="page-title mt-1">You're offline</h1>
+    <p class="mt-3 text-fg-2">
+      This page hasn't been opened on this device yet, so it isn't saved here. Pages and notes
+      you've opened before still work without a connection.
+    </p>
+    <div class="mt-6 flex flex-wrap gap-2">
+      <a class="btn btn-primary" href="/">Go to the home page</a>
+      <button class="btn" type="button" onclick="location.reload()">Try again</button>
+    </div>
+  </div>
+</Base>

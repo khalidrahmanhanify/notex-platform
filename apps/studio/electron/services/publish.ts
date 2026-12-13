@@ -404,10 +404,30 @@ export class Publisher {
 
   private async push() {
     const upstream = await this.tryGit(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
-    const push = upstream ? ["push", "--quiet"] : ["push", "--quiet", "--set-upstream", "origin", "HEAD"];
+
+    /*
+     * Made for slow connections: the whole upload is sent in one piece (a
+     * big slide file sent in small chunks is what GitHub cut off with
+     * "HTTP 408"), a slow upload is not given up on unless it stalls below
+     * 1 KB/s for five minutes, and Studio waits up to 20 minutes.
+     */
+    const slowNetwork = ["-c", "http.postBuffer=524288000", "-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=300"];
+    const push = [...slowNetwork, "push", "--quiet", ...(upstream ? [] : ["--set-upstream", "origin", "HEAD"])];
+    const WAIT = 20 * 60_000;
+
+    const send = async () => {
+      try {
+        await this.git(push, WAIT);
+      } catch (error) {
+        // The connection dropped part-way: once more before giving up.
+        const output = error instanceof GitError ? error.output : "";
+        if (!/RPC failed|hung up|408|unexpected disconnect|early EOF|timed out/i.test(output)) throw error;
+        await this.git(push, WAIT);
+      }
+    };
 
     try {
-      await this.git(push, 5 * 60_000);
+      await send();
     } catch (error) {
       const output = error instanceof GitError ? error.output : "";
 
@@ -416,13 +436,13 @@ export class Publisher {
       if (!/\b(rejected|fetch first|non-fast-forward)\b/i.test(output)) throw error;
 
       try {
-        await this.git(["pull", "--rebase", "--autostash", "--quiet"], 5 * 60_000);
+        await this.git([...slowNetwork, "pull", "--rebase", "--autostash", "--quiet"], WAIT);
       } catch (pullError) {
         await this.tryGit(["rebase", "--abort"]);
         throw new GitError("conflict", pullError instanceof GitError ? pullError.output : "");
       }
 
-      await this.git(push, 5 * 60_000);
+      await send();
     }
   }
 }
@@ -451,6 +471,10 @@ function explain(error: unknown): string {
 
   if (/authentication|permission denied|error: 40[13]|could not read username|terminal prompts disabled|denied/i.test(output)) {
     return "GitHub didn't accept this computer's sign-in. Sign in to GitHub in Git once (for example with “git push” in a terminal), then publish again.";
+  }
+
+  if (/RPC failed|hung up|408|unexpected disconnect|early EOF/i.test(output)) {
+    return "The connection to GitHub dropped part-way (a slow or unsteady connection). Your changes are saved here and Studio will try again by itself.";
   }
 
   if (/could not resolve host|unable to access|timed out|network|connection/i.test(output)) {

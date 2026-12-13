@@ -82,7 +82,8 @@ function createWindow() {
     minWidth: 860,
     minHeight: 560,
     show: !smoke,
-    backgroundColor: "#10111a",
+    // The brand kit's dark background, so the window never flashes another colour while it opens.
+    backgroundColor: "#1e1e1e",
     title: "NoteX Studio",
     autoHideMenuBar: true,
     webPreferences: {

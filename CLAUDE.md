@@ -7,16 +7,21 @@ exists, what does not, and the decisions that are not obvious from the code.
 
 NoteX is one student's university library, published as a website: lecture
 notes (Markdown), slides and PDFs, and videos, organised by semester and
-subject. The live site is https://the-notex.netlify.app/.
+subject. This folder is live at https://notex-kardan.netlify.app/; the old
+site, https://the-notex.netlify.app/, still runs too.
 
 This folder (`notex-platform`) is a **rebuild** of that site as a monorepo,
 started on 2026-12-05 from the owner's brief. The brief is summarised,
 section by section with what is done, in [docs/ROADMAP.md](docs/ROADMAP.md). The older project lives beside this one in
-`D:\Kardan University\NoteX - Copy` and is still what is deployed.
+`D:\Kardan University\NoteX - Copy` and is still what `the-notex` deploys.
 **This folder is on GitHub** at https://github.com/khalidrahmanhanify/notex-platform
-(public, branch `main`, since 2026-12-12). **Netlify does not build from it
-yet**: the `the-notex` site is still linked to the old repository until the
-owner relinks it (docs/DEPLOYMENT.md, step 2).
+(public, branch `main`, since 2026-12-12). **Netlify builds it as a new site,
+`notex-kardan`** (https://notex-kardan.netlify.app, created 2026-12-12): every
+push to `main` deploys there. The old `the-notex` site was left alone and is
+still built from the old repository. The code's own address
+(`site` in `apps/web/astro.config.mjs`, `url` in `content/settings/site.json`)
+still says `the-notex.netlify.app`, so canonical links point there until one of
+the two is changed (docs/DEPLOYMENT.md, step 2).
 
 ## What is built, and what is not
 
@@ -27,10 +32,12 @@ owner relinks it (docs/DEPLOYMENT.md, step 2).
 | Content engine: read, validate (`packages/content-engine`) | Done |
 | Migration of all old content (`scripts/migration`) | Done, verified: 4 semesters, 19 subjects, 130 notes, 244 documents |
 | Public website (`apps/web`) | Done: see "The website" below |
-| Tests (`tests/`) | 7 tests of the schema and engine, passing |
+| Tests (`tests/`) | Schema, engine, the editor round trip of every note, and publishing (local test repositories) |
+| Note PDFs (`scripts/build/pdfs.ts`) | **Done (2026-12-12):** every note's "Download PDF" downloads a real A4 PDF made at build time; see "PDFs" below |
+| Slow networks / offline | **Done (2026-12-12):** offline cache (service worker), responsive pictures, prefetch; see "Slow networks" below. Not an installable app (no manifest). |
 | **NoteX Studio** (`apps/studio`, the Electron desktop app) | **Usable, not complete.** Opens a library; dashboard; semesters and subjects (create, edit, reorder, delete to trash) with the icon library, custom icons, colours and covers; **notes: a rich editor with a `/` menu (TipTap, Markdown stored, every note round-trip tested) plus a plain Markdown view, pictures, recovery of unsaved text and conflict detection.** **slides, files and videos per subject** (import by drag and drop, rename, date, reorder, remove). **Publishes by itself: every change goes to GitHub a few seconds later (2026-12-11).** **Windows installer: `npm run dist`.** No media library or calendar yet. |
 | CI (GitHub Actions) | Not started |
-| PDF viewer, visitor bookmarks/progress, PWA, Mermaid, i18n of interface strings | Not started |
+| PDF viewer for slides, visitor bookmarks/progress, installable app, Mermaid, i18n of interface strings | Not started |
 
 [docs/ROADMAP.md](docs/ROADMAP.md) goes through the brief section by section.
 Keep it up to date: it is the checklist the brief asks for.
@@ -48,7 +55,8 @@ always works, and the scripts never call `pnpm` themselves.
 ```
 corepack pnpm install            # once
 corepack pnpm dev:web            # the site, live, at http://localhost:4321
-corepack pnpm build:web          # validate → copy documents → build → search index
+corepack pnpm build:web          # validate → copy documents → build → search index → note PDFs
+                                 # (NOTEX_SKIP_PDF=1 skips the PDFs, for a quick build)
 corepack pnpm preview:web        # serve the built site (search is full-text only here)
 corepack pnpm validate:content   # check content/ against the schema
 corepack pnpm test               # node --test, no extra test runner
@@ -119,7 +127,15 @@ scripts/
     pressed (or, going back up, the page's own `h1`) and the element with the
     same `data-morph` on the page being opened, and only if it is on screen.
   - **Direction.** Going forward the old page drifts up and the new one rises;
-    going back (`data-astro-transition="back"`) the reverse.
+    going back (`data-astro-transition="back"`) the reverse. The Back button
+    and the breadcrumb trail count as going back (`Base.astro` sets
+    `event.direction = "back"` for links inside `nav[aria-label=Breadcrumb]`).
+  - **Landing in a list off screen** (2026-12-12, owner: on phones the title
+    going back "is very fast that it is not even recognized"): going back up
+    from a note far down a list, the list opened at its top and the title flew
+    off the bottom of the screen. In `astro:after-swap`, if the element the
+    title lands on isn't clear of the bar and on screen, it is scrolled to the
+    middle first (Astro has already set the scroll by then).
   - **Lists cascade in** (`.stagger` on a list; children get `--i` from
     `:nth-child`). Only when `<html data-enter="rise">`; `Base.astro` sets
     `still` on back navigation so the title can shrink home into an unmoving
@@ -130,6 +146,43 @@ scripts/
     switch opens the new theme as a circle from the button
     (`document.startViewTransition`, class `theme-reveal`). A page that takes
     over 150 ms to load shows `.page-progress` along the top.
+- **"On this page" rail** (2026-12-12 fix): the inked part of the rail and the
+  marker are animated by **one** set of keyframes with the same timing in
+  `drawMarker` (`[note].astro`); the ink ends exactly at the marker's top at
+  every moment. Before, the ink had its own CSS transition, and going back up
+  it pulled away ahead of the marker, leaving a gap. Don't give
+  `.toc-progress` a CSS transition again.
+- **Copy link** copies `origin + pathname`: never the `#section` last gone to.
+- **PDFs** (2026-12-12; owner: "we should have our own pdf thing instead of
+  using print"). `scripts/build/pdfs.ts` runs at the end of `build:web`: it
+  serves `apps/web/dist`, opens every note page in headless Chromium in its
+  **print layout** (the print section at the end of `global.css` is the PDF's
+  look), opens every callout, waits for pictures and fonts, and writes
+  `dist/pdf/<semester>/<subject>/<lecture>.pdf` (A4, "NoteX · subject ·
+  lecture" at the top, "n / total" at the bottom; those two lines are drawn
+  with the browser's fonts, so keep them Latin). The note's button is
+  rendered `data-pdf="pending"` (it prints); the script rewrites it to
+  `"ready"` only in pages whose PDF exists, so a missing browser never breaks
+  anything. PDFs are cached in `node_modules/.cache/notex-pdf` by a hash of
+  the page's HTML (which names its CSS by content hash, so a look change
+  redraws all); bump `LAYOUT_VERSION` to force a redraw. On Netlify, Chromium
+  is installed by the script into `node_modules/.cache/ms-playwright` and both
+  folders are kept between builds by `netlify/plugins/notex-cache`. Locally
+  it uses Edge (or Chrome) through `playwright-core`'s `channel`.
+- **Slow networks** (2026-12-12; owner: "mostly it will be used on slow
+  networks"):
+  - `public/sw.js`, a service worker registered from `Base.astro` on the
+    built site only (not on `localhost`): pages network-first, but a kept copy
+    is shown if the network hasn't answered in 3.5 s (and when offline);
+    `/_astro/*` cache-first forever (content-hashed); Pagefind
+    stale-while-revalidate; `/materials` and `/pdf` left to the HTTP cache
+    (`netlify.toml` gives them a day). `/offline/` is shown for pages never
+    opened. Bump `VERSION` in `sw.js` to drop every kept copy.
+  - Pictures, including those in notes, are made in several widths
+    (`image.layout: "constrained"` and `breakpoints` in `astro.config.mjs`);
+    a phone downloads a 480 px one, not the original.
+  - Pages are prefetched when a link is hovered or touched; YouTube posters
+    use the small thumbnail where it is enough.
 - **A note's own first `# heading` is not rendered** (a rehype plugin in
   `astro.config.mjs`), because the page already shows the title from the
   note's fields as the heading the transition lands on. The file is untouched.
@@ -145,10 +198,31 @@ scripts/
   decoration: no looping or pulsing effects.
 - **The look (design pass of 2026-12-07, approved by the owner).** All of it is
   in `packages/design-tokens/ui.css`, shared with Studio:
+  - **Brand (2026-12-13):** the owner's *NoteX Violet* brand kit, unpacked in
+    `assets/branding/` (its `guidelines/README.md` is the brand guide). The
+    palette follows Obsidian's: light = white page, charcoal `#222222` text,
+    violet `#7852EE`; dark = Obsidian's greys around charcoal (`#1e1e1e` page,
+    `#222222` cards), white text, light violet `#A882FF`. The logo is drawn
+    inline from `packages/design-tokens/brand.js` (made from the kit's SVGs),
+    the X in `--brand-mark` and the letters in the text colour, so it follows
+    the theme (site: `components/Logo.astro`; Studio: `Logo` and
+    `StudioWordmark` in `src/icons.tsx`). Favicons, the web app manifest and
+    the share picture are the kit's `web/` files in `apps/web/public`;
+    Studio's installer icon is the kit's `desktop/notex.ico`. The brand guide
+    asks for at least 100px of logo width; below that use the symbol.
   - Surfaces, borders and text are plain greys (no lavender or navy tint).
-    The brand purple marks only what is chosen or pressed: the main button, the
+    The brand violet marks only what is chosen or pressed: the main button, the
     open tab or page, links, keyboard focus, the "Current" semester and the
     semesters progress bar. Not every badge, hover or count.
+  - **Scrollbars** (2026-12-13), in `ui.css`: Chromium/Electron/Safari get
+    `::-webkit-scrollbar` styling (rounded thumb in a clear track, no arrow
+    buttons, darker on hover); Firefox gets `scrollbar-width/color` inside
+    `@supports not selector(::-webkit-scrollbar)`. **Don't set
+    `scrollbar-color` outside that block:** in Chromium it switches the
+    webkit styling off and brings the arrow buttons back. `.quiet-scroll` is
+    a narrower, fainter one for side lists. The site reserves the page's
+    scrollbar room (`scrollbar-gutter: stable` in `global.css`, not in
+    `ui.css`: in Studio's non-scrolling window it would leave an empty strip).
   - A subject's icon square takes the subject's own `accentColor`, and is grey
     when it has none (no subject has one yet). Covers are the owner's images.
   - Type: one heading per page uses `.page-title` (600), sections use
@@ -237,6 +311,11 @@ scripts/
   the app's `settings.json`. In the browser dev mode it is **off** unless
   `NOTEX_AUTO_PUBLISH=1`. `--no-publish` disables it in the window (tests).
   `tests/publish.test.ts` runs it against throwaway local repositories.
+  **On slow connections** (2026-12-12): pushes run with
+  `-c http.postBuffer=524288000` (one-piece upload; chunked uploads of big
+  files were cut off by GitHub with HTTP 408), `http.lowSpeedLimit/Time`
+  (only give up below 1 KB/s for 5 min), a 20-minute wait, and one retry
+  when the connection drops part-way.
 - **Installer** (`scripts/dist.mjs`, `npm run dist` from the root):
   electron-builder, NSIS, x64, per-user, not code-signed, icon from
   `apps/studio/build/icon.png` (the logo). Everything is bundled by Vite and

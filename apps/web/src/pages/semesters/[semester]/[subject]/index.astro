@@ -173,7 +173,9 @@ const facts = [subject.teacher, subject.room && roomLabel(subject.room), subject
                       aria-label={`Play ${video.title}`}
                     >
                       <img
-                        src={`https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`}
+                        src={`https://i.ytimg.com/vi/${video.youtubeId}/mqdefault.jpg`}
+                        srcset={`https://i.ytimg.com/vi/${video.youtubeId}/mqdefault.jpg 320w, https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg 480w`}
+                        sizes="(min-width: 640px) 360px, 100vw"
                         alt=""
                         loading="lazy"
                         decoding="async"

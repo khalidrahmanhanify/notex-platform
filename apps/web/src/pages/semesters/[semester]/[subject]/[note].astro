@@ -9,6 +9,8 @@ import {
   isRtl,
   noteHref,
   noteMorph,
+  pdfFileName,
+  pdfHref,
   readingMinutes,
   semesterHref,
   subjectHref,
@@ -76,7 +78,11 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     ]}
   >
     <div class="min-w-0">
-      <header class="mb-8 border-b border-line pb-6" data-pagefind-body>
+      <header class="mb-8 border-b border-line pb-6" data-pagefind-body data-pdf-heading={`${subject.name} · ${data.lectureLabel}`}>
+        <!-- On paper (and in the PDF) the page has no menus: say where the note belongs. -->
+        <p class="print-only mb-2 text-sm text-fg-3">
+          {subject.name} · {semester.name} · {data.lectureLabel} · {formatDate(data.lectureDate)}
+        </p>
         <p class="no-print mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-3">
           <span class="lecture w-auto">{data.lectureLabel}</span>
           <time datetime={data.lectureDate}>{formatDate(data.lectureDate)}</time>
@@ -96,12 +102,23 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
         <span hidden data-pagefind-meta="kind">Note</span>
 
         <div class="no-print mt-5 flex flex-wrap gap-2">
-          <button class="btn" type="button" data-print>
+          <!--
+            A real PDF file, made when the site is built (scripts/build/pdfs.ts
+            marks this "ready" once it exists). Until then (or in development)
+            pressing it opens the print dialog instead.
+          -->
+          <a
+            class="btn"
+            href={pdfHref(data)}
+            download={pdfFileName(subject, data)}
+            data-pdf="pending"
+            data-astro-reload
+          >
             <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path>
             </svg>
-            Save as PDF
-          </button>
+            Download PDF
+          </a>
           <button class="btn" type="button" data-copy-link>
             <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>
@@ -158,7 +175,7 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     {
       outline.length > 1 && (
         <aside
-          class="no-print sticky top-[calc(var(--header)+24px)] hidden max-h-[calc(100vh-var(--header)-48px)] self-start overflow-y-auto lg:block"
+          class="no-print sticky top-[calc(var(--header)+24px)] hidden max-h-[calc(100vh-var(--header)-48px)] self-start overflow-y-auto quiet-scroll lg:block"
           aria-label="On this page"
         >
           <p class="mb-3 text-meta font-medium">On this page</p>
@@ -304,8 +321,22 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     return current;
   }
 
-  /** Where a link sits in the rail, and how tall it is. */
-  const placeOf = (link: HTMLElement) => ({ top: link.offsetTop, height: link.offsetHeight });
+  /**
+   * Where a link's words sit in the rail, and how tall they are: measured
+   * exactly (offsetTop rounds to whole pixels, which left the marker up to
+   * half a pixel off its link), and kept clear of the link's padding, so the
+   * marker hugs the words and never reaches toward the next link.
+   */
+  const MARKER_INSET = 4;
+
+  function placeOf(link: HTMLElement) {
+    const rail = link.closest<HTMLElement>("[data-toc-track]");
+    const box = link.getBoundingClientRect();
+    const top = box.top - (rail?.getBoundingClientRect().top ?? 0);
+    const inset = box.height > 3 * MARKER_INSET ? MARKER_INSET : 0;
+
+    return { top: top + inset, height: box.height - 2 * inset };
+  }
 
   const shape = ({ top, height }: { top: number; height: number }) =>
     `translateY(${top}px) scaleY(${height})`;
@@ -320,6 +351,11 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
    * Moves the marker to the section being read. On the way it stretches:
    * its leading end reaches the new section first and the other end follows,
    * so the eye is led from where you were to where you are.
+   *
+   * The inked part of the rail always ends exactly where the marker begins.
+   * Both are moved by one set of keyframes with the same timing: when they
+   * were timed separately, going back up the ink pulled away ahead of the
+   * marker and left a gap in the rail for a moment.
    */
   function drawMarker(animate: boolean) {
     if (!outline?.marker) return;
@@ -337,19 +373,18 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     const from = markerNow(marker);
 
     marker.getAnimations().forEach((animation) => animation.cancel());
+    progress?.getAnimations().forEach((animation) => animation.cancel());
+
     marker.style.transform = shape(to);
     marker.style.opacity = "1";
-
     // The rail is inked down to the top of the section being read.
-    if (progress) {
-      progress.style.transition = animate ? "" : "none";
-      progress.style.transform = `scaleY(${to.top})`;
-    }
+    if (progress) progress.style.transform = `scaleY(${to.top})`;
 
     if (!animate || !wasShown || reducedMotion.matches || from.height <= 0) return;
 
     const top = Math.min(from.top, to.top);
     const stretch = { top, height: Math.max(from.top + from.height, to.top + to.height) - top };
+    const timing = { duration: 600 };
 
     // The leading end travels first (40% of the time), then the other end
     // catches up and settles.
@@ -359,7 +394,18 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
         { transform: shape(stretch), offset: 0.4, easing: EASE },
         { transform: shape(to) },
       ],
-      { duration: 600 },
+      timing,
+    );
+
+    // The ink follows the marker's upper end: going down it waits, then fills
+    // in behind the marker; going up it draws back with the marker's lead.
+    progress?.animate(
+      [
+        { transform: `scaleY(${from.top})`, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+        { transform: `scaleY(${stretch.top})`, offset: 0.4, easing: EASE },
+        { transform: `scaleY(${to.top})` },
+      ],
+      timing,
     );
   }
 
@@ -372,8 +418,15 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
     const item = link.getBoundingClientRect();
     const room = 32;
 
-    if (item.top < box.top + room) list.scrollTop -= box.top + room - item.top;
-    else if (item.bottom > box.bottom - room) list.scrollTop += item.bottom - (box.bottom - room);
+    const by =
+      item.top < box.top + room
+        ? item.top - (box.top + room)
+        : item.bottom > box.bottom - room
+          ? item.bottom - (box.bottom - room)
+          : 0;
+
+    // The list glides along with the marker instead of jumping under it.
+    if (by) list.scrollBy({ top: by, behavior: reducedMotion.matches ? "auto" : "smooth" });
   }
 
   /** Marks a section as the one being read, in both lists. */
@@ -590,15 +643,25 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
   document.addEventListener("click", async (event) => {
     if (!(event.target instanceof Element)) return;
 
-    // The browser's print dialog is what saves a note as a PDF.
-    if (event.target.closest("[data-print]")) return window.print();
+    // "Download PDF" downloads the note's PDF file. Where that file wasn't
+    // made (development, or a build without a browser), it prints instead.
+    const pdf = event.target.closest<HTMLElement>("[data-pdf]");
+    if (pdf) {
+      if (pdf.dataset.pdf !== "ready") {
+        event.preventDefault();
+        window.print();
+      }
+      return;
+    }
 
     const share = event.target.closest<HTMLElement>("[data-copy-link]");
     if (!share) return;
 
     const label = share.querySelector("span");
 
-    if (label && (await copyText(location.href))) {
+    // The note's own address: not the section last gone to (#…), nor anything
+    // else that ended up after it.
+    if (label && (await copyText(location.origin + location.pathname))) {
       label.textContent = "Link copied";
       setTimeout(() => (label.textContent = "Copy link"), 2000);
     }

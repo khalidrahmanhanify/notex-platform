@@ -54,11 +54,15 @@ const parent = crumbs.at(-1);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#141415" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)" />
 
     <link rel="canonical" href={canonical} />
+    <!-- Icons and the app manifest: the brand kit (assets/branding/web). -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap.xml" />
 
     <meta property="og:title" content={title ?? site.name} />
@@ -66,6 +70,10 @@ const parent = crumbs.at(-1);
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={site.name} />
+    <meta property="og:image" content={new URL("/og-image.png", Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <title>{documentTitle}</title>
 
@@ -190,16 +198,38 @@ const parent = crumbs.at(-1);
           }
         };
 
+        /** Whole and clear of the bar at the top: somewhere a title can be seen landing. */
+        const inClearView = (element) => {
+          const box = element.getBoundingClientRect();
+          const bar = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+          return box.top >= bar && box.bottom <= innerHeight;
+        };
+
         // The new page's half of each pair, once it is in place (before it is pictured).
         document.addEventListener("astro:after-swap", () => {
           for (const name of travelling) {
             const element = document.querySelector(`[data-morph="${CSS.escape(name)}"]`);
-            if (element) element.style.viewTransitionName = name;
+            if (!element) continue;
+
+            // Going back up to a list from an item far down it (a phone shows
+            // only a few rows): the list opens at its top, and the title would
+            // fly off the bottom of the screen too fast to see. Bring the item
+            // you came from into view instead, so the title lands where you
+            // can watch it, and you're back where you were in the list.
+            if (!inClearView(element)) element.scrollIntoView({ block: "center", behavior: "instant" });
+
+            element.style.viewTransitionName = name;
           }
         });
 
         document.addEventListener("astro:before-preparation", (event) => {
           preparing = event;
+
+          // The Back button and the trail above a page go back up: they move
+          // the way the browser's own Back does (see global.css), and the page
+          // returns still, without its list coming up again.
+          const source = event.sourceElement instanceof Element ? event.sourceElement : null;
+          if (source?.closest('nav[aria-label="Breadcrumb"]')) event.direction = "back";
           clearTimeout(slow);
           progress(null);
           slow = setTimeout(() => progress("loading"), 150);
@@ -224,6 +254,22 @@ const parent = crumbs.at(-1);
       })();
     </script>
 
+    {
+      /*
+       * Keeps the site on the device for slow and missing connections
+       * (public/sw.js). Only on the built site, and not on "localhost", so a
+       * dev server on this computer is never served from it. (To try it
+       * locally: build, preview, and open http://127.0.0.1:4321.)
+       */
+      import.meta.env.PROD && (
+        <script is:inline>
+          if ("serviceWorker" in navigator && location.hostname !== "localhost") {
+            addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+          }
+        </script>
+      )
+    }
+
     <ClientRouter />
   </head>
 
@@ -242,9 +288,8 @@ const parent = crumbs.at(-1);
       transition:name="site-header"
     >
       <div class="wrap flex h-(--header) items-center gap-2">
-        <a href="/" class="mr-4 flex items-center gap-2 text-base font-semibold" aria-label="NoteX home">
-          <Logo />
-          NoteX
+        <a href="/" class="mr-4 flex items-center text-fg" aria-label="NoteX home">
+          <Logo height={24} />
         </a>
 
         <nav class="hidden items-center sm:flex" aria-label="Main">
@@ -337,10 +382,9 @@ const parent = crumbs.at(-1);
 
     <footer class="no-print border-t border-line text-meta text-fg-3">
       <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-6">
-        <span class="flex items-center gap-2 font-medium text-fg-2">
-          <Logo size={20} />
-          {site.name}
-          <span class="font-normal text-fg-3">{site.tagline}</span>
+        <span class="flex items-center gap-3 text-fg">
+          <Logo height={23} label={site.name} />
+          <span class="text-fg-3">{site.tagline}</span>
         </span>
         <span class="flex gap-4">
           <a href="/semesters" class="hover:text-fg">Semesters</a>

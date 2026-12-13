@@ -4,6 +4,8 @@
   "private": true,
   "exports": {
     "./ui.css": "./ui.css",
-    "./prose.css": "./prose.css"
-  }
+    "./prose.css": "./prose.css",
+    "./brand.js": "./brand.js"
+  },
+  "type": "module"
 }

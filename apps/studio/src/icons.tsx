@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { brand, type BrandDrawing } from "@notex/design-tokens/brand.js";
 
 /* ---------- The app's own line icons ---------- */
 
@@ -29,22 +30,39 @@ export function Line({ name, className = "" }: { name: keyof typeof PATHS; class
   );
 }
 
-export function Logo({ size = 28 }: { size?: number }) {
+/* ---------- The brand (assets/branding, drawn from @notex/design-tokens/brand.js) ---------- */
+
+function BrandDrawing({ drawing, height, label }: { drawing: BrandDrawing; height: number; label?: string }) {
+  const [, , w, h] = drawing.viewBox.split(" ").map(Number);
+
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect width="64" height="64" rx="15" fill="#7960EF" />
-      <path
-        d="M32 47c-5-4.5-11-6-18-6V19c7 0 13 1.5 18 6 5-4.5 11-6 18-6v22c-7 0-13 1.5-18 6z"
-        fill="none"
-        stroke="#fff"
-        strokeOpacity=".45"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-      <path d="M23 22l18 20M41 22L23 42" fill="none" stroke="#fff" strokeWidth="5.5" strokeLinecap="round" />
+    <svg
+      className="brand-logo flex-none"
+      viewBox={drawing.viewBox}
+      height={height}
+      width={Math.round((height * w) / h)}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      {/* The X in the brand violet (--brand-mark); the letters in the text colour. */}
+      <path fill="var(--brand-mark)" fillRule="evenodd" d={drawing.mark.d} transform={drawing.mark.transform || undefined} />
+      {drawing.word.map((part, at) => (
+        <path key={at} fill="currentColor" fillRule="evenodd" d={part.d} transform={part.transform || undefined} />
+      ))}
     </svg>
   );
 }
+
+/** The NoteX X alone: for small places. */
+export const Logo = ({ size = 28 }: { size?: number }) => (
+  <BrandDrawing drawing={brand.symbol} height={Math.round((size * 279) / 351)} />
+);
+
+/** "NoteX Studio", the app's name as the brand kit draws it. */
+export const StudioWordmark = ({ height = 26 }: { height?: number }) => (
+  <BrandDrawing drawing={brand.studioWordmark} height={height} label="NoteX Studio" />
+);
 
 /* ---------- The Lucide library: about 1,500 icons, bundled with the app ---------- */
 

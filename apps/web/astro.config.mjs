@@ -81,6 +81,22 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
+  /*
+   * Built for slow connections. Every picture (in notes too) is made in
+   * several widths, and each screen downloads the smallest one that is sharp
+   * on it: a phone gets a 480px picture, not the 5000px original.
+   */
+  image: {
+    layout: "constrained",
+    responsiveStyles: true,
+    breakpoints: [480, 768, 1080, 1600],
+  },
+  /* A page is fetched while the pointer rests on its link (or a finger
+     touches it), so it is usually there by the time it is opened. */
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: "hover",
+  },
   markdown: {
     remarkPlugins: [remarkMath, remarkCallouts],
     rehypePlugins: [rehypeDropLeadingTitle, rehypeResponsiveTables, rehypeKatex],

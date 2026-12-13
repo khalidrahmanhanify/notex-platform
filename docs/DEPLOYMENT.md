@@ -4,7 +4,7 @@
 add or change a note in NoteX Studio
         → Studio saves it, waits a few seconds, records it with Git and pushes it to GitHub
         → Netlify sees the push, builds the site (about 2–4 minutes)
-        → https://the-notex.netlify.app shows it
+        → https://notex-kardan.netlify.app shows it
 ```
 
 Nothing has to be done by hand after the one-time setup below. Studio's
@@ -61,18 +61,24 @@ window. Sign in once; Studio uses the same sign-in from then on.
 
 ### 2. Point Netlify at it
 
-The site `the-notex` is currently built from the old repository
-(`khalidrahmanhanify/NoteX`). In Netlify:
+**Done (2026-12-12):** a new Netlify site, `notex-kardan`
+(https://notex-kardan.netlify.app), builds `khalidrahmanhanify/notex-platform`,
+branch `main`. Its first deploy (commit `711f984`) was checked: the first
+page, a note, a PDF under `/materials/`, the security headers and search all
+work. The old site `the-notex` was left as it was, still built from
+`khalidrahmanhanify/NoteX`.
 
-1. Site configuration → Build & deploy → Continuous deployment →
-   **Manage repository → Link to a different repository**, and choose
-   `khalidrahmanhanify/notex-platform`, branch `main`. (Or create a new site
-   from it, and move the `the-notex` name over.)
-2. Leave **Base directory** empty and the build settings blank:
-   `netlify.toml` in this folder sets them (build command, `apps/web/dist`,
-   Node 24).
-3. Deploy. Then check: the first page, a note, a PDF under `/materials/`, and
-   search.
+How it was set up, for a fresh setup elsewhere: Netlify → Add new project →
+Import an existing project → GitHub → `notex-platform`. Netlify finds several
+projects in the monorepo and offers `apps/studio` first: choose **Other
+(configure manually)** so the base directory stays the repository root and
+`netlify.toml` here sets the build (command, `apps/web/dist`, Node 24).
+
+Still open: the site's own address in the code (`site` in
+`apps/web/astro.config.mjs` and `url` in `content/settings/site.json`) is
+`https://the-notex.netlify.app`, so canonical links and shared-link previews
+point at the old site. Either change both to `https://notex-kardan.netlify.app`,
+or rename the old site in Netlify and give the new one the `the-notex` name.
 
 If something is wrong, Netlify → Deploys → pick the last good deploy →
 **Publish deploy** puts it back at once.

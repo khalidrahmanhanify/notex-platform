@@ -24,25 +24,25 @@ Legend: ✅ done · 🟡 partly · ⬜ not started
 
 | What | State | Notes |
 | --- | --- | --- |
-| Brand: purple tokens, logo, self-hosted Inter / JetBrains Mono / Vazirmatn | ✅ | Logo is original work (`assets/branding`); replace it if the owner supplies `notex-logo.svg`. Primary is `#6A50E6` in light mode, a shade deeper than the brand's `#7960EF`, to pass AA contrast for text. |
+| Brand: palette, logo, icons, self-hosted Inter / JetBrains Mono / Vazirmatn | ✅ | 2026-12-13: the owner's NoteX Violet brand kit (`assets/branding`): logo and symbol drawn inline so they follow the theme, favicons, web app manifest, share picture, Studio's wordmark and installer icon. Obsidian-based palette: violet `#7852EE` / light violet `#A882FF`, charcoal `#222222`, white; both violets pass AA for text. |
 | Light / dark / system theme, remembered | ✅ | |
 | Navigation: logo, Semesters, Subjects, About, search, theme, breadcrumbs + Back | ✅ | "Home" is the logo. "All resources" page ⬜. |
 | Homepage | 🟡 | Tagline, search, current semester, latest notes, semester journey with real progress. Kept deliberately short. Statistics are on About. Featured subjects / categories ⬜ (simplicity). |
 | Semester page | 🟡 | Heading, facts, subject cards. Timeline, filters, previous/next semester ⬜. |
 | Subject page | 🟡 | Notes, slides & files, videos as tabs. (2026-12-07: the tabs did nothing when pressed, a script error; fixed, and opening a `#files` link no longer scrolls past the title.) Timeline/grid views, filters by type/tag, week navigation ⬜. |
 | Design pass ("unslop", 2026-12-07) | ✅ | Site and Studio together: grey surfaces, purple only for what is chosen or pressed, one type scale, lecture numbers as quiet labels instead of purple pills, plainer copy. Rules in CLAUDE.md under "The look". |
-| Note reading page | 🟡 | (2026-12-07: "On this page" marked the section above the one pressed; fixed, with a glide to the heading, a reading-progress rail and a moving marker.) Title, date, reading time, table of contents with active section, previous/next, copy link, copy code, print/PDF, RTL, maths, code, tables. Callouts ✅ (2026-12-07: nine kinds with their own icon and tint, both ways of writing them, fold with a slide, open when printed). Left sidebar, progress bar, font size control, distraction-free mode, tags, related resources, Mermaid ⬜. |
-| Search (§10) | 🟡 | Command palette, Ctrl/Cmd+K, `/`, arrows, Enter, Esc, full-text with highlighted matches (Pagefind), recent searches on the device. Filters and grouped results ⬜. |
+| Note reading page | 🟡 | (2026-12-07: "On this page" marked the section above the one pressed; fixed, with a glide to the heading, a reading-progress rail and a moving marker. 2026-12-12: the rail's ink left a gap going up; now moves in step with the marker.) Title, date, reading time, table of contents with active section, previous/next, copy link (2026-12-12: without the #section), copy code, **Download PDF: a real PDF per note, made at build time (2026-12-12)**, RTL, maths, code, tables. Callouts ✅ (2026-12-07: nine kinds with their own icon and tint, both ways of writing them, fold with a slide, open when printed). Left sidebar, progress bar, font size control, distraction-free mode, tags, related resources, Mermaid ⬜. |
+| Search (§10) | 🟡 | 2026-12-13: on the live site a first search on a slow connection showed nothing while the engine downloaded; now it starts loading when the search button is pointed at, says "Searching…" at once, shows the first results before the rest, and says when the connection is the problem. Command palette, Ctrl/Cmd+K, `/`, arrows, Enter, Esc, full-text with highlighted matches (Pagefind), recent searches on the device. Filters and grouped results ⬜. |
 | Title transitions (owner's request) | ✅ | A semester's, subject's or note's title grows into the next page's heading. 2026-12-11: only the pressed title travels (before, every title on the page was its own layer). |
 | Motion (owner's request, 2026-12-11) | ✅ | Direction-aware page transitions, lists that cascade in, card lift and press, sliding tab underline, theme switch as a circle, a loading line for slow pages. All off under reduced motion. |
 | PDF viewer (§11) | ⬜ | PDFs open in the browser's own viewer. |
 | Videos (§12) | 🟡 | YouTube, click-to-load, no autoplay. Playlists, local video, metadata ⬜. |
 | Visitor features (§13): bookmarks, progress, continue reading, export/import | ⬜ | |
-| PWA / offline | ⬜ | |
+| PWA / offline | 🟡 | 2026-12-12: offline cache (service worker): pages opened before work offline and show at once on slow connections. 2026-12-13: web app manifest and icons from the brand kit, so it can be installed from the browser. Offline search only covers searches made before. |
 | Responsive, keyboard, reduced motion | 🟡 | Built in and spot-checked; no formal accessibility audit. |
 | Localised interface strings (§24) | ⬜ | Content can be English, Dari or Pashto with correct direction; the interface is English only. |
 | SEO (§30) | 🟡 | Titles, descriptions, canonical URLs, Open Graph. Sitemap, robots.txt, structured data, social images ⬜. |
-| Performance (§28) | 🟡 | Static, almost no client JavaScript, self-hosted fonts, resized images. **Lighthouse not measured.** |
+| Performance (§28) | 🟡 | Static, almost no client JavaScript, self-hosted fonts. 2026-12-12, for slow networks: responsive pictures in several widths (notes too), prefetch on hover/touch, offline cache, a day of HTTP caching for slides and PDFs, smaller video posters. **Lighthouse not measured.** |
 
 ## NoteX Studio (brief §14–21, 25–27) — 🟡 usable
 

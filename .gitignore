@@ -25,3 +25,6 @@ pnpm-debug.log*
 .impeccable/
 *.log
 Thumbs.db
+
+# The brand kit as delivered: unpacked in assets/branding.
+NoteX-Violet-Brand-Kit.zip

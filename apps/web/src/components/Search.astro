@@ -64,49 +64,80 @@
 
   /* ---------- The two indexes ---------- */
 
-  // Built by Pagefind after `astro build`. Absent while developing.
-  let pagefind: any | null | undefined;
-  let fallback: Entry[] | undefined;
+  /*
+   * Built for slow connections. The search engine (Pagefind: a small script,
+   * a WebAssembly file and the index, fetched in pieces) starts loading the
+   * moment a search button is pointed at, touched or focused, not when the
+   * first word is typed; it is loaded once however often it is asked for;
+   * and if it can't be loaded, the titles-only list (/search.json) is used
+   * instead. While developing, where no Pagefind index exists, that list is
+   * all there is.
+   */
+  let pagefind: any = null;
+  let fallback: Entry[] | null = null;
+  let loading: Promise<void> | null = null;
 
-  async function loadIndexes() {
-    if (pagefind === undefined) {
+  function loadIndexes() {
+    loading ??= (async () => {
       try {
         const address = "/pagefind/pagefind.js";
-        pagefind = await import(/* @vite-ignore */ address);
-        await pagefind.init?.();
+        const engine = await import(/* @vite-ignore */ address);
+        await engine.init?.();
+        pagefind = engine;
       } catch {
         pagefind = null;
       }
-    }
 
-    if (!pagefind && !fallback) {
-      fallback = await fetch("/search.json")
-        .then((response) => response.json())
-        .catch(() => []);
-    }
+      if (!pagefind) {
+        fallback = await fetch("/search.json")
+          .then((response) => (response.ok ? response.json() : null))
+          .catch(() => null);
+      }
+
+      // Neither could be fetched (offline on a first visit): let the next
+      // search try again instead of remembering the failure.
+      if (!pagefind && !fallback) loading = null;
+    })();
+
+    return loading;
   }
 
-  async function find(query: string): Promise<Hit[]> {
+  const toHit = (page: any): Hit => ({
+    title: page.meta?.title ?? page.url,
+    context: page.excerpt,
+    contextIsHtml: true,
+    kind: page.meta?.kind ?? "Page",
+    href: page.url,
+  });
+
+  /**
+   * The matches for a query, or null when no index could be loaded. With
+   * Pagefind each result's title and excerpt is one more small download, so
+   * the first few are fetched and shown (through `early`) before the rest.
+   */
+  async function find(query: string, early: (hits: Hit[]) => void): Promise<Hit[] | null> {
     await loadIndexes();
 
     if (pagefind) {
       const search = await pagefind.search(query);
-      const pages = await Promise.all(
-        search.results.slice(0, 20).map((result: any) => result.data()),
-      );
+      if (!search) return [];
 
-      return pages.map((page: any) => ({
-        title: page.meta?.title ?? page.url,
-        context: page.excerpt,
-        contextIsHtml: true,
-        kind: page.meta?.kind ?? "Page",
-        href: page.url,
-      }));
+      const hits: Hit[] = (await Promise.all(search.results.slice(0, 6).map((result: any) => result.data()))).map(toHit);
+
+      if (search.results.length > 6) {
+        early(hits);
+        const rest = await Promise.all(search.results.slice(6, 20).map((result: any) => result.data()));
+        hits.push(...rest.map(toHit));
+      }
+
+      return hits;
     }
+
+    if (!fallback) return null;
 
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 
-    return (fallback ?? [])
+    return fallback
       .filter((entry) => {
         const text = `${entry.title} ${entry.context} ${entry.more ?? ""}`.toLowerCase();
         return words.every((word) => text.includes(word));
@@ -148,13 +179,17 @@
     });
   }
 
+  const say = (status: string) => {
+    const line = byId("search-status");
+    if (line) line.textContent = status;
+  };
+
   function draw(hits: Hit[], status: string) {
     const list = byId("search-results");
-    const line = byId("search-status");
-    if (!list || !line) return;
+    if (!list) return;
 
     shown = hits;
-    line.textContent = status;
+    say(status);
 
     list.replaceChildren(
       ...hits.map((hit) => {
@@ -194,6 +229,7 @@
   async function update() {
     const query = byId<HTMLInputElement>("search-input")?.value.trim() ?? "";
     const mine = ++asked;
+    const current = () => mine === asked;
 
     if (!query) {
       const past = recent();
@@ -205,12 +241,26 @@
       return;
     }
 
-    const hits = await find(query);
+    // Say at once that the words were heard; on a slow connection, say why
+    // it's taking a while. What was found for the previous letters stays
+    // visible meanwhile.
+    say("Searching…");
+    const slow = setTimeout(() => current() && say("Still searching… the connection is slow."), 3500);
 
-    // An answer to an earlier keystroke, arriving late: ignore it.
-    if (mine !== asked) return;
+    try {
+      const hits = await find(query, (early) => current() && draw(early, "Finding more…"));
+      if (!current()) return;
 
-    draw(hits, hits.length === 0 ? `Nothing found for “${query}”.` : "");
+      if (hits === null) {
+        draw([], "Search couldn't be loaded. Check your connection and try again.");
+      } else {
+        draw(hits, hits.length === 0 ? `Nothing found for “${query}”.` : "");
+      }
+    } catch {
+      if (current()) draw([], "Search didn't work this time. Try again.");
+    } finally {
+      clearTimeout(slow);
+    }
   }
 
   /** Opens a result, or runs a recent search again. */
@@ -245,6 +295,17 @@
   const typing = (target: EventTarget | null) =>
     target instanceof HTMLElement &&
     (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+  // About to search: start fetching the engine now, so it's ready sooner.
+  for (const type of ["pointerover", "touchstart", "focusin"] as const) {
+    document.addEventListener(
+      type,
+      (event) => {
+        if (event.target instanceof Element && event.target.closest("[data-search-open]")) loadIndexes();
+      },
+      { passive: true },
+    );
+  }
 
   document.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
