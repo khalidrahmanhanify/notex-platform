@@ -172,16 +172,18 @@ function block(node: MdNode, reading: Reading): DocNode[] {
     case "table": {
       const rows = node.children ?? [];
       const columns = rows[0]?.children?.length ?? 0;
+      const align = (node.align as (string | null)[] | undefined) ?? [];
 
       return [
         {
           type: "table",
-          attrs: { align: (node.align as unknown[] | undefined) ?? null },
           content: rows.map((row, at) => ({
             type: "tableRow",
             // GitHub draws as many cells as the heading row has: no more, no fewer.
             content: Array.from({ length: columns }, (_, column) => ({
               type: at === 0 ? "tableHeader" : "tableCell",
+              // Every cell knows its column's alignment, so columns can be added, moved and removed freely.
+              attrs: { align: align[column] ?? null },
               content: [paragraph(inlines(row.children?.[column]?.children, reading))],
             })),
           })),
@@ -375,7 +377,8 @@ function toBlock(node: DocNode): MdNode[] {
     case "table": {
       const rows = node.content ?? [];
       const columns = Math.max(0, ...rows.map((row) => row.content?.length ?? 0));
-      const align = Array.isArray(attrs.align) ? attrs.align : [];
+      // A column is aligned as a whole: as any of its cells says (the editor keeps them all the same).
+      const align = Array.from({ length: columns }, (_, column) => rows.map((row) => row.content?.[column]?.attrs?.align).find(Boolean) ?? null);
 
       return [
         {

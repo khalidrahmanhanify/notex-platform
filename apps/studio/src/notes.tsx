@@ -642,6 +642,7 @@ export function NoteEditor({
               ref={rich}
               initial={form.body}
               rtl={rtl}
+              lang={form.language}
               subjectId={subject.id}
               onChange={(body) => set({ body })}
               onError={(message) => say(message, true)}

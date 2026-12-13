@@ -7,8 +7,9 @@
  * nothing is lost:
  *
  * - lists remember whether they were written with blank lines between items
- *   (`spread`), numbered lists their first number, tables their column
- *   alignment;
+ *   (`spread`), numbered lists their first number;
+ * - a table cell holds one line of text, as in Markdown, and remembers its
+ *   column's alignment (`align`, the same in every cell of a column);
  * - inline code can also be bold or italic (by default it can't);
  * - callouts, and maths inline and on its own line;
  * - anything the editor doesn't understand is kept as raw Markdown, untouched.
@@ -187,14 +188,12 @@ export function noteExtensions(replace: Partial<Record<"image" | "callout" | "in
         return { ...this.parent?.(), ...spread };
       },
     }).configure({ nested: true }),
-    Table.extend({
-      addAttributes() {
-        return { ...this.parent?.(), align: { default: null, rendered: false } };
-      },
-    }).configure({ resizable: false }),
+    // No stored column widths, no merged cells: Markdown has neither.
+    Table.configure({ resizable: false }),
     TableRow,
-    TableHeader,
-    TableCell,
+    // A Markdown table cell is one line: one paragraph, never a list or a heading.
+    TableHeader.extend({ content: "paragraph" }),
+    TableCell.extend({ content: "paragraph" }),
     // Pictures sit in lines of text, as Markdown has them.
     replace.image ?? Image.configure({ inline: true }),
     replace.callout ?? Callout,
