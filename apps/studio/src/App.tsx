@@ -215,7 +215,7 @@ export function App() {
     <div className="grid h-full grid-cols-[232px_minmax(0,1fr)]">
       <aside className="flex min-h-0 flex-col border-r border-line bg-surface">
         <div className="flex items-center px-4 pt-5 pb-4 text-fg">
-          <StudioWordmark height={26} />
+          <StudioWordmark height={40} />
         </div>
 
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Sections">
