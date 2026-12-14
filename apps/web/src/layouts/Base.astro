@@ -381,7 +381,7 @@ const parent = crumbs.at(-1);
     </main>
 
     <footer class="no-print border-t border-line text-meta text-fg-3">
-      <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-6">
+      <div class="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-6 pb-3">
         <span class="flex items-center gap-3 text-fg">
           <Logo height={23} label={site.name} />
           <span class="text-fg-3">{site.tagline}</span>
@@ -393,6 +393,14 @@ const parent = crumbs.at(-1);
           <a href={site.github} class="hover:text-fg" rel="noopener">GitHub</a>
         </span>
       </div>
+      <!-- The owner's credit, in the footer's bottom right corner (asked for 2026-12-14). The name is `author` in content/settings/site.json. -->
+      <p class="wrap flex items-center justify-end gap-1.5 pb-6">
+        Made with
+        <svg class="line-icon size-3.5 fill-current" viewBox="0 0 24 24" role="img" aria-label="love">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+        </svg>
+        by <span class="text-fg-2">{site.author}</span>
+      </p>
     </footer>
 
     <Search />
