@@ -35,6 +35,16 @@ async function renew() {
   if (network() === "wifi") for (const address of result.stale) await save(address, "renew");
 }
 
+let renewedOnce = false;
+
+/** Renews, then tells the semester download (lib/offline/downloader.ts) it may start: once per opening. */
+async function renewThenAnnounce() {
+  await renew().catch(() => {});
+  if (renewedOnce) return;
+  renewedOnce = true;
+  document.dispatchEvent(new Event("notex:renewed"));
+}
+
 /** Pictures wait until scrolled to; a page being read is saved whole, so they load now. */
 function savePictures() {
   if (!controlled()) return;
@@ -117,7 +127,7 @@ document.addEventListener(
 );
 
 document.addEventListener("astro:page-load", () => {
-  renew();
+  renewThenAnnounce();
   savePictures();
   saveNotePdf();
   markLinks();

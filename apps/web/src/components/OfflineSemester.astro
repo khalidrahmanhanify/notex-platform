@@ -1,0 +1,82 @@
+---
+/**
+ * On the current semester's page, in the installed app only: one quiet line
+ * that says whether the semester is saved for offline, shows the saving as it
+ * goes (with Stop), or offers "Download for offline" with its size where the
+ * app doesn't download by itself (mobile data, iPhones). The work is
+ * lib/offline/downloader.ts.
+ */
+
+interface Props {
+  semester: string;
+}
+
+const { semester } = Astro.props;
+---
+
+<div class="no-print mt-4 min-h-10" data-offline-semester={semester} hidden>
+  <button type="button" class="btn" data-offline-download hidden>
+    <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path>
+    </svg>
+    <span data-offline-label>Download for offline</span>
+  </button>
+
+  <p class="flex min-h-10 items-center gap-3 text-meta text-fg-3 tabular-nums" data-offline-saving role="status" hidden>
+    <span data-offline-count>Saving for offline…</span>
+    <button type="button" class="cursor-pointer text-fg-2 underline underline-offset-4 hover:text-fg" data-offline-stop>Stop</button>
+  </p>
+
+  <p class="flex min-h-10 items-center gap-2 text-meta text-fg-3" data-offline-done hidden>
+    <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+    </svg>
+    Saved for offline
+  </p>
+</div>
+
+<script>
+  import { semester } from "@/lib/offline/bridge";
+  import { isInstalled } from "@/lib/offline/connection";
+  import { progress, startSemesterDownload, stopSemesterDownload, type Progress } from "@/lib/offline/downloader";
+
+  const megabytes = (bytes: number) => `${Math.max(1, Math.round(bytes / 1048576))} MB`;
+
+  function show(line: HTMLElement, state: Progress) {
+    const pick = (name: string) => line.querySelector<HTMLElement>(`[data-offline-${name}]`)!;
+
+    pick("download").hidden = state.state !== "idle";
+    pick("saving").hidden = state.state !== "saving";
+    pick("done").hidden = state.state !== "done";
+
+    pick("label").textContent = `Download for offline · ${megabytes(state.todoBytes)}`;
+    pick("count").textContent = `Saving for offline… ${state.saved} of ${state.total}`;
+  }
+
+  async function render() {
+    const line = document.querySelector<HTMLElement>("[data-offline-semester]");
+    if (!line) return;
+    if (!isInstalled()) return void (line.hidden = true);
+
+    let state = progress();
+
+    // Nothing announced yet on this visit: ask what the semester still needs.
+    if (state.semester !== line.dataset.offlineSemester) {
+      const known = await semester();
+      if (!known || known.semester !== line.dataset.offlineSemester) return void (line.hidden = true);
+      state = { state: known.todo.length === 0 ? "done" : "idle", semester: known.semester, saved: known.saved, total: known.total, todoBytes: known.todoBytes };
+    }
+
+    show(line, state);
+    line.hidden = false;
+  }
+
+  document.addEventListener("astro:page-load", render);
+  document.addEventListener("notex:offline-progress", render);
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest("[data-offline-download]")) startSemesterDownload("button");
+    if (event.target.closest("[data-offline-stop]")) stopSemesterDownload();
+  });
+</script>

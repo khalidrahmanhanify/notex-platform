@@ -2,6 +2,7 @@
 import type { GetStaticPaths } from "astro";
 import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
+import OfflineSemester from "@/components/OfflineSemester.astro";
 import {
   fee,
   getLibrary,
@@ -46,6 +47,7 @@ const facts = [
         {semester.name}
       </h1>
       <p class="mt-2 text-sm text-fg-3 tabular-nums">{facts.join(" · ")}</p>
+      {semester.id === library.current?.id && <OfflineSemester semester={semester.slug} />}
     </header>
 
     {
