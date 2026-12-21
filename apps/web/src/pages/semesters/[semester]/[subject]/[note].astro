@@ -3,6 +3,7 @@ import "katex/dist/katex.min.css";
 import type { GetStaticPaths } from "astro";
 import { render } from "astro:content";
 import Base from "@/layouts/Base.astro";
+import PdfExport from "@/components/PdfExport.astro";
 import {
   formatDate,
   getLibrary,
@@ -101,23 +102,7 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
         </h1>
 
         <div class="no-print mt-5 flex flex-wrap gap-2" data-pagefind-ignore>
-          <!--
-            A real PDF file, made when the site is built (scripts/build/pdfs.ts
-            marks this "ready" once it exists). Until then (or in development)
-            pressing it opens the print dialog instead.
-          -->
-          <a
-            class="btn"
-            href={pdfHref(data)}
-            download={pdfFileName(subject, data)}
-            data-pdf="pending"
-            data-astro-reload
-          >
-            <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path>
-            </svg>
-            Download PDF
-          </a>
+          <PdfExport base={pdfHref(data).replace(/\.pdf$/, "")} name={pdfFileName(subject, data).replace(/\.pdf$/, "")} />
           <button class="btn" type="button" data-copy-link>
             <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path>
@@ -674,17 +659,6 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
 
   document.addEventListener("click", async (event) => {
     if (!(event.target instanceof Element)) return;
-
-    // "Download PDF" downloads the note's PDF file. Where that file wasn't
-    // made (development, or a build without a browser), it prints instead.
-    const pdf = event.target.closest<HTMLElement>("[data-pdf]");
-    if (pdf) {
-      if (pdf.dataset.pdf !== "ready") {
-        event.preventDefault();
-        window.print();
-      }
-      return;
-    }
 
     const share = event.target.closest<HTMLElement>("[data-copy-link]");
     if (!share) return;

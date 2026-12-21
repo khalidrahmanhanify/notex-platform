@@ -653,6 +653,56 @@
     animation: fade-in 0.22s ease-out;
   }
 
+  /* A small dialog that asks a question or two (the note's "Download PDF"). */
+  .pdf-dialog {
+    width: min(100% - 24px, 360px);
+    margin-top: 18vh;
+  }
+
+  /* A choice between a few options, side by side; the chosen one in the brand colour. */
+  .choice {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    gap: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+    padding: 3px;
+  }
+
+  .choice label {
+    position: relative;
+    display: grid;
+    min-height: 36px;
+    place-items: center;
+    border-radius: 7px;
+    color: var(--fg-2);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 0.15s var(--ease-out),
+      color 0.15s var(--ease-out);
+  }
+
+  .choice input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .choice label:has(input:checked) {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+
+  .choice label:has(input:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   .search-results a {
     display: flex;
     align-items: center;

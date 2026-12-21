@@ -1,0 +1,160 @@
+---
+/**
+ * A note's "Download PDF": a button and a small dialog that asks for the
+ * page size (A4 or A5) and the text size (normal or large), then downloads
+ * that version of the note's PDF (made at build time by scripts/build/pdfs.ts;
+ * the versions are named in packages/content-schema/src/pdf.ts).
+ *
+ * The button is rendered data-pdf="pending"; pdfs.ts marks it "ready" once
+ * all four PDFs exist. Where they don't (the dev server), the dialog says so.
+ * The print dialog is never opened.
+ */
+
+interface Props {
+  /** The usual PDF's address without ".pdf": /pdf/<semester>/<subject>/<lecture>. */
+  base: string;
+  /** The usual PDF's file name without ".pdf". */
+  name: string;
+}
+
+const { base, name } = Astro.props;
+---
+
+<button type="button" class="btn" data-pdf="pending" data-pdf-export data-pdf-base={base} data-pdf-name={name}>
+  <svg class="line-icon size-4" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path>
+  </svg>
+  Download PDF
+</button>
+
+<dialog class="dialog pdf-dialog no-print" aria-labelledby="pdf-dialog-title" data-pdf-dialog>
+  <form method="dialog" class="flex flex-col gap-5 p-5">
+    <h2 id="pdf-dialog-title" class="text-body font-medium">Download PDF</h2>
+
+    <fieldset>
+      <legend class="mb-2 text-meta text-fg-3">Page size</legend>
+      <div class="choice">
+        <label><input type="radio" name="pdf-size" value="a4" checked />A4</label>
+        <label><input type="radio" name="pdf-size" value="a5" />A5</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="mb-2 text-meta text-fg-3">Text size</legend>
+      <div class="choice">
+        <label><input type="radio" name="pdf-text" value="normal" checked />Normal</label>
+        <label><input type="radio" name="pdf-text" value="large" />Large</label>
+      </div>
+    </fieldset>
+
+    <p class="text-meta text-fg-2" data-pdf-message role="status" hidden></p>
+
+    <div class="flex justify-end gap-2">
+      <button type="button" class="btn" data-pdf-cancel>Cancel</button>
+      <button type="button" class="btn btn-primary min-w-28" data-pdf-download>Download</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { pdfVariantFileName, pdfVariantHref, type PageSize, type TextSize } from "@notex/content-schema/pdf";
+  import { fetchWithProgress, saveBlob } from "@/lib/save-file";
+
+  /** The last choice, kept on this device: "a4|normal". */
+  const KEY = "notex-pdf";
+  let downloading: AbortController | null = null;
+
+  const dialog = () => document.querySelector<HTMLDialogElement>("[data-pdf-dialog]");
+
+  function remembered(): [PageSize, TextSize] {
+    try {
+      const [size, text] = (localStorage.getItem(KEY) ?? "").split("|");
+      return [size === "a5" ? "a5" : "a4", text === "large" ? "large" : "normal"];
+    } catch {
+      return ["a4", "normal"];
+    }
+  }
+
+  function say(box: HTMLDialogElement, message: string | null) {
+    const line = box.querySelector<HTMLElement>("[data-pdf-message]");
+    if (!line) return;
+    line.textContent = message ?? "";
+    line.hidden = !message;
+  }
+
+  function open() {
+    const box = dialog();
+    if (!box) return;
+
+    const [size, text] = remembered();
+    box.querySelector<HTMLInputElement>(`input[name="pdf-size"][value="${size}"]`)!.checked = true;
+    box.querySelector<HTMLInputElement>(`input[name="pdf-text"][value="${text}"]`)!.checked = true;
+    say(box, null);
+    box.showModal();
+  }
+
+  async function download(box: HTMLDialogElement, button: HTMLButtonElement) {
+    const trigger = document.querySelector<HTMLElement>("[data-pdf-export]");
+    if (!trigger || downloading) return;
+
+    const form = new FormData(box.querySelector("form")!);
+    const size: PageSize = form.get("pdf-size") === "a5" ? "a5" : "a4";
+    const text: TextSize = form.get("pdf-text") === "large" ? "large" : "normal";
+
+    try {
+      localStorage.setItem(KEY, `${size}|${text}`);
+    } catch {}
+
+    if (trigger.dataset.pdf !== "ready") {
+      say(box, "PDFs are made when the site is built.");
+      return;
+    }
+
+    say(box, null);
+    downloading = new AbortController();
+    button.disabled = true;
+
+    try {
+      const blob = await fetchWithProgress(
+        pdfVariantHref(trigger.dataset.pdfBase!, size, text),
+        (fraction) => {
+          button.textContent = fraction === null ? "Downloading…" : `${Math.round(fraction * 100)}%`;
+        },
+        downloading.signal,
+      );
+
+      saveBlob(blob, pdfVariantFileName(trigger.dataset.pdfName!, size, text));
+      box.close();
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") say(box, "Couldn't download. Check the connection and try again.");
+    } finally {
+      downloading = null;
+      button.disabled = false;
+      button.textContent = "Download";
+    }
+  }
+
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    if (event.target.closest("[data-pdf-export]")) return open();
+
+    const box = event.target.closest<HTMLDialogElement>("[data-pdf-dialog]");
+    if (!box) return;
+
+    // A press on the dimmed page around the dialog closes it.
+    if (event.target === box || event.target.closest("[data-pdf-cancel]")) return box.close();
+
+    const button = event.target.closest<HTMLButtonElement>("[data-pdf-download]");
+    if (button) download(box, button);
+  });
+
+  // However it closes (Cancel, Escape, the page around it), a download under way stops.
+  document.addEventListener(
+    "close",
+    (event) => {
+      if (event.target instanceof HTMLDialogElement && event.target.matches("[data-pdf-dialog]")) downloading?.abort();
+    },
+    true,
+  );
+</script>
