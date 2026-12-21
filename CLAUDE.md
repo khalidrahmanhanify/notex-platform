@@ -33,11 +33,12 @@ the two is changed (docs/DEPLOYMENT.md, step 2).
 | Migration of all old content (`scripts/migration`) | Done, verified: 4 semesters, 19 subjects, 130 notes, 244 documents |
 | Public website (`apps/web`) | Done: see "The website" below |
 | Tests (`tests/`) | Schema, engine, the editor round trip of every note, and publishing (local test repositories) |
-| Note PDFs (`scripts/build/pdfs.ts`) | **Done (2026-12-12):** every note's "Download PDF" downloads a real A4 PDF made at build time; see "PDFs" below |
-| Slow networks / offline | **Done (2026-12-12):** offline cache (service worker), responsive pictures, prefetch; see "Slow networks" below. Not an installable app (no manifest). |
+| Note PDFs (`scripts/build/pdfs.ts`) | **Done (2026-12-12, redone 2026-12-21):** "Download PDF" opens a dialog (A4 or A5, normal or large text) and downloads that version, made at build time in a Notion-like layout with only the page number; see "PDFs" below |
+| Slow networks / offline app | **Done (2026-12-21):** installable (Install button; the steps on iPhone); works with no connection: pages, pictures and PDFs saved once opened, the current semester saved whole on Wi-Fi (a button elsewhere), renewed when the site changes; see "The offline app" below. **Not yet tried on a real phone.** |
 | **NoteX Studio** (`apps/studio`, the Electron desktop app) | **Usable, not complete.** Opens a library; dashboard; semesters and subjects (create, edit, reorder, delete to trash) with the icon library, custom icons, colours and covers; **notes: a rich editor with a `/` menu (TipTap, Markdown stored, every note round-trip tested) plus a plain Markdown view, pictures, recovery of unsaved text and conflict detection.** **slides, files and videos per subject** (import by drag and drop, rename, date, reorder, remove). **Publishes by itself: every change goes to GitHub a few seconds later (2026-12-11).** **Windows installer: `npm run dist`.** No media library or calendar yet. |
 | CI (GitHub Actions) | Not started |
-| PDF viewer for slides, visitor bookmarks/progress, installable app, Mermaid, i18n of interface strings | Not started |
+| PDF viewer for slides and files | **Done, minimal (2026-12-21):** PDF.js, full screen, zoom, Download, offline too |
+| Visitor bookmarks/progress, Mermaid, i18n of interface strings | Not started |
 
 [docs/ROADMAP.md](docs/ROADMAP.md) goes through the brief section by section.
 Keep it up to date: it is the checklist the brief asks for.
@@ -93,6 +94,8 @@ scripts/
   migration/migrate.ts   old project → this format
   validation/validate.ts
   build/sync-assets.ts   copies assets/documents → apps/web/public/materials (git-ignored)
+  build/pdfs.ts          every note's four PDFs, after the site is built
+  build/offline-list.ts  dist/offline.json: what the offline app saves and renews
   build/astro.ts         runs astro and pagefind without needing pnpm on the PATH
 ```
 
@@ -170,34 +173,93 @@ scripts/
   `lenis.scrollTo` when Lenis is on (frame-by-frame fallback otherwise). Any
   code that scrolls the window while Lenis is on should go through it too.
 - **Copy link** copies `origin + pathname`: never the `#section` last gone to.
-- **PDFs** (2026-12-12; owner: "we should have our own pdf thing instead of
-  using print"). `scripts/build/pdfs.ts` runs at the end of `build:web`: it
-  serves `apps/web/dist`, opens every note page in headless Chromium in its
-  **print layout** (the print section at the end of `global.css` is the PDF's
-  look), opens every callout, waits for pictures and fonts, and writes
-  `dist/pdf/<semester>/<subject>/<lecture>.pdf` (A4, "NoteX · subject ·
-  lecture" at the top, "n / total" at the bottom; those two lines are drawn
-  with the browser's fonts, so keep them Latin). The note's button is
-  rendered `data-pdf="pending"` (it prints); the script rewrites it to
-  `"ready"` only in pages whose PDF exists, so a missing browser never breaks
-  anything. PDFs are cached in `node_modules/.cache/notex-pdf` by a hash of
-  the page's HTML (which names its CSS by content hash, so a look change
-  redraws all); bump `LAYOUT_VERSION` to force a redraw. On Netlify, Chromium
-  is installed by the script into `node_modules/.cache/ms-playwright` and both
-  folders are kept between builds by `netlify/plugins/notex-cache`. Locally
-  it uses Edge (or Chrome) through `playwright-core`'s `channel`.
+- **The footer** is only "Made with ♥ by" and the owner's name, bottom right
+  (owner, 2026-12-21: "remove the whole footer just keep this thing only").
+- **PDFs** (2026-12-12; redone 2026-12-21, owner: "a perfect pdf like the
+  notion ones … only show the page number … the user should choose what page
+  type"). `scripts/build/pdfs.ts` runs at the end of `build:web`: it serves
+  `apps/web/dist`, opens every note page in headless Chromium in its **print
+  layout** (the print section at the end of `global.css` and the print block
+  in `prose.css` are the PDFs' look: a plain white page, no rules under
+  headings, soft grey code, callouts tinted without a line, pictures at most
+  about half a page tall so they can't leave half-empty pages), opens every
+  callout, waits for pictures and fonts, and writes **four versions** of each
+  note: A4 or A5, normal or large text (`packages/content-schema/src/pdf.ts`
+  names them; the script sets `data-pdf-size` / `data-pdf-text` on `<html>`,
+  which pick `--pdf-text`). The A4/normal one keeps
+  `dist/pdf/<semester>/<subject>/<lecture>.pdf`; the others sit beside it
+  (`.a4-large.pdf`, `.a5.pdf`, `.a5-large.pdf`). Nothing at the top of a
+  page; at the bottom the page number alone, on the right for left-to-right
+  notes and on the left for right-to-left ones (drawn with the browser's
+  fonts: digits only). A right-to-left note's heading reads from the right
+  (`data-direction` on the note's header). On the note, "Download PDF"
+  (`components/PdfExport.astro`) opens a dialog (Page size, Text size; the
+  last choice kept in `localStorage["notex-pdf"]`), fetches that file through
+  the offline app and saves it (`lib/save-file.ts`): **never the print
+  dialog**. The button is rendered `data-pdf="pending"`; the script rewrites
+  it to `"ready"` only in pages whose four PDFs exist; where they don't
+  (`localhost`) the dialog says "PDFs are made when the site is built."
+  PDFs are cached in `node_modules/.cache/notex-pdf` by a hash of the page's
+  HTML and the version, so **any change to a note page's markup or CSS
+  redraws all of them** (about 524); bump `LAYOUT_VERSION` to force a redraw.
+  On Netlify, Chromium is installed by the script into
+  `node_modules/.cache/ms-playwright` and both folders are kept between
+  builds by `netlify/plugins/notex-cache`. Locally it uses Edge (or Chrome)
+  through `playwright-core`'s `channel`.
+- **The offline app** (2026-12-21; owner: "the app must load offline … it
+  should show the images … the notes and the pdfs … use db on the phone";
+  the decisions are in `docs/superpowers/specs/2026-12-21-offline-app-design.md`):
+  - **The worker:** `public/sw.js`, its rules in `public/sw-core.js` (tested by
+    `tests/sw-core.test.ts`), registered from `Base.astro` on the built site
+    only (not on `localhost`). Pages network-first, with the saved copy if
+    the network hasn't answered in 3.5 s, and offline; `/offline/` for pages
+    never opened. `/_astro/*` saved forever (offline, any saved width of a
+    picture stands in for another; matched with `ignoreVary`, since fonts
+    come back with `Vary: Origin`). Slides, files and note PDFs (`/materials`,
+    `/pdf`) saved in **IndexedDB** (database `notex`: `blobs` and `items`)
+    once opened. Pagefind stale-while-revalidate. Never `/.netlify/*`, and
+    only real page requests get a page. Bump `VERSION` to drop every saved copy.
+  - **The list:** `scripts/build/offline-list.ts` writes `dist/offline.json`
+    after the PDFs: every page and file with a fingerprint, size and semester,
+    each page's pictures in all their widths, the `current` semester, the
+    `shell` (main pages, styles, scripts, Latin and Arabic fonts: saved on the
+    first visit) and `extras` (PDF.js, KaTeX fonts: saved with the semester).
+    Every saved thing is recorded with its fingerprint and why it was saved
+    (`opened`, `semester`). Once per opening the page calls `/__notex/sync`:
+    what left the site, or was saved only for a semester no longer current,
+    is deleted, and so are old `/_astro` files no saved page names; the
+    installed app fetches changed pages again (changed PDFs on Wi-Fi).
+  - **The page side** (`src/lib/offline/`): `page.ts` on every page (renew;
+    every picture of the page being read saved, not only those scrolled to;
+    the note's A4 PDF on Wi-Fi; offline, rows and cards not saved are dimmed,
+    say "Needs a connection" and can't be pressed). `downloader.ts` (the
+    installed app saves the **current semester** whole: by itself on Wi-Fi,
+    elsewhere through "Download for offline · N MB" on that semester's page,
+    `components/OfflineSemester.astro`; "Stop" stops it for good until the
+    button is pressed; only while the app is open). `connection.ts` (only
+    Chrome on Android says Wi-Fi; anything it can't tell counts as mobile
+    data). `bridge.ts` (the worker's `/__notex/saved`, `/sync`, `/semester`).
+  - **Install:** `components/InstallApp.astro` and `lib/install.ts`: an icon
+    in the top bar, only where the site can be installed and isn't: the
+    browser's own prompt (Android, computers) or, on iPhone and iPad, a card
+    with the steps (Apple gives websites no prompt).
+  - **PDF viewer:** `components/PdfViewer.astro` and `lib/pdf-viewer.ts`
+    (PDF.js 6, `pdfjs-dist`, loaded the first time a PDF is opened; PDF.js 6
+    releases a document through its loading task). Slides and files open in
+    it, full screen, never by leaving the page: an app on an iPhone's home
+    screen has no Back, and Android's downloader goes around the offline app.
+    PowerPoint files still download.
+  - **Testing it:** the in-app browser pane refuses service workers (the live
+    site's too). Test in Edge through `playwright-core` (`context.setOffline`)
+    against `preview:web` at `http://127.0.0.1:4321`. Pretend with
+    `localStorage`: `notex-net` = `offline` | `wifi` | `cellular` |
+    `unknown`, `notex-installed` = `"1"`, `notex-device` = `"ios"`. Not yet
+    tried on a real phone.
+  - Keep a note's pictures in the library: a picture from another website
+    can't be saved offline (the 11 that four Semester 4 notes took from
+    images.openai.com were copied in on 2026-12-21).
 - **Slow networks** (2026-12-12; owner: "mostly it will be used on slow
-  networks"):
-  - `public/sw.js`, a service worker registered from `Base.astro` on the
-    built site only (not on `localhost`): pages network-first, but a kept copy
-    is shown if the network hasn't answered in 3.5 s (and when offline);
-    `/_astro/*` cache-first forever (content-hashed); Pagefind
-    stale-while-revalidate; `/materials` and `/pdf` left to the HTTP cache
-    (`netlify.toml` gives them a day). `/offline/` is shown for pages never
-    opened. Bump `VERSION` in `sw.js` to drop every kept copy. It answers only
-    real page requests (`mode: "navigate"`, or a fetch with no destination and
-    no file extension) and never `/.netlify/*`: answering Netlify's injected
-    badge script with a page broke it offline.
+  networks"); the offline app above, and:
   - Pictures, including those in notes, are made in several widths
     (`image.layout: "constrained"` and `breakpoints` in `astro.config.mjs`);
     a phone downloads a 480 px one, not the original.
