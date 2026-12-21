@@ -372,8 +372,12 @@ html {
 
 /* =========================================================
    PRINT, AND EACH NOTE'S PDF
-   scripts/build/pdfs.ts makes a note's PDF from this same
-   print layout, so what's here is what the PDF looks like.
+   scripts/build/pdfs.ts makes a note's PDFs from this same
+   print layout, so what's here is what the PDFs look like:
+   a plain white page in the manner of Notion's exports, the
+   note's own text and nothing else. pdfs.ts sets
+   data-pdf-size (a4 | a5) and data-pdf-text (normal | large)
+   on <html> for each version; it draws the page number.
    ========================================================= */
 
 /* Only on paper: where a note belongs, in place of the menus. */
@@ -382,59 +386,24 @@ html {
 }
 
 @media print {
-  .print-only {
-    display: block !important;
+  /* The text size of each version; 11pt when printed by hand. */
+  :root {
+    --pdf-text: 11pt;
   }
 
-  html {
-    scroll-padding-top: 0;
+  :root[data-pdf-text="large"] {
+    --pdf-text: 13pt;
   }
 
-  main {
-    padding-bottom: 0 !important;
+  :root[data-pdf-size="a5"] {
+    --pdf-text: 9.5pt;
   }
 
-  /* Long lines of code wrap instead of running off the page. */
-  .prose .astro-code,
-  .prose pre {
-    overflow: visible !important;
-    white-space: pre-wrap !important;
-    overflow-wrap: anywhere;
+  :root[data-pdf-size="a5"][data-pdf-text="large"] {
+    --pdf-text: 11.5pt;
   }
 
-  .prose .astro-code code {
-    white-space: inherit !important;
-  }
-
-  /* Wide tables and formulas are shown whole, not cut at a scroll edge. */
-  .prose .table-wrap,
-  .prose .katex-display {
-    overflow: visible !important;
-  }
-
-  .prose table {
-    width: 100%;
-    font-size: 10pt;
-  }
-
-  .prose a {
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--line);
-  }
-
-  .prose blockquote,
-  .prose details.callout {
-    break-inside: avoid;
-  }
-
-  .prose p,
-  .prose li {
-    orphans: 3;
-    widows: 3;
-  }
   @page {
-    size: A4;
     margin: 16mm;
   }
 
@@ -444,39 +413,193 @@ html {
 
     --bg: #fff;
     --surface: #fff;
-    --surface-2: #f4f4f6;
-    --line: #dedede;
+    --surface-2: #f7f6f3;
+    --line: #e9e9e7;
     --fg: #25242b;
     --fg-2: #4a4950;
-    --fg-3: #6d6c73;
+    --fg-3: #787774;
     --primary: #6740e3;
     --brand-mark: #7852ee;
-    --code-bg: #f6f7f9;
+    --code-bg: #f7f6f3;
+  }
+
+  .print-only {
+    display: block !important;
   }
 
   .no-print {
     display: none !important;
   }
 
-  .wrap {
-    width: 100% !important;
+  html {
+    scroll-padding-top: 0;
   }
 
-  .prose {
-    font-size: 11.5pt;
+  main {
+    padding: 0 !important;
+  }
+
+  .wrap {
+    width: 100% !important;
+    max-width: none !important;
+    padding-inline: 0 !important;
+  }
+
+  /* The note's heading: where it belongs, then its title. No rule beneath. */
+  header[data-pdf-heading] {
+    margin-bottom: 1.8em !important;
+    border: 0 !important;
+    padding-bottom: 0 !important;
+    font-size: var(--pdf-text);
+  }
+
+  header[data-pdf-heading] .print-only {
+    margin-bottom: 0.6em !important;
+    color: var(--fg-3);
+    font-size: 0.82em;
+    line-height: 1.5;
+  }
+
+  header[data-pdf-heading] .page-title {
+    width: auto;
+    font-size: 2.2em;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  /* A right-to-left note's heading reads from the right, like its text. */
+  [data-direction="rtl"] {
+    direction: rtl;
+    text-align: right;
+  }
+
+  [data-direction="rtl"] .page-title {
     line-height: 1.6;
+    letter-spacing: 0;
+  }
+
+  .prose,
+  .prose[dir="rtl"] {
+    font-size: var(--pdf-text);
+    line-height: 1.6;
+  }
+
+  .prose[dir="rtl"] {
+    line-height: 1.95;
   }
 
   .prose :is(h1, h2, h3, h4) {
     break-after: avoid;
   }
 
-  .prose :is(.table-wrap, .astro-code, img, blockquote) {
+  /* A heading never ends a page: it stays with what follows it. */
+  .prose :is(h1, h2, h3, h4) + * {
+    break-before: avoid;
+  }
+
+  .prose h2 {
+    margin-top: 1.8em;
+    border-bottom: 0;
+    padding-bottom: 0;
+    font-size: 1.5em;
+  }
+
+  .prose h3 {
+    margin-top: 1.5em;
+    font-size: 1.25em;
+  }
+
+  .prose h4 {
+    margin-top: 1.3em;
+    font-size: 1.1em;
+  }
+
+  .prose p,
+  .prose li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .prose hr {
+    margin: 1.6em 0;
+    border-top-color: var(--line);
+  }
+
+  .prose a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: #c9c8c4;
+  }
+
+  /* Pictures fill the page's width but never more than about half its
+     height, so one can't push the rest of a page onto the next. */
+  .prose img {
+    width: auto;
+    max-width: 100%;
+    max-height: 45vh;
+    margin: 1.2em auto;
+    border: 0;
+    border-radius: 4px;
     break-inside: avoid;
+  }
+
+  /* Code: a soft grey box; long lines wrap instead of running off the page. */
+  .prose .astro-code,
+  .prose pre {
+    overflow: visible !important;
+    border: 0;
+    border-radius: 4px;
+    padding: 1em 1.2em !important;
+    font-size: 0.85em;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+    break-inside: avoid;
+  }
+
+  .prose .astro-code code {
+    white-space: inherit !important;
+  }
+
+  .prose :not(pre) > code {
+    border: 0;
+    background: #f2f1ee;
   }
 
   .prose .astro-code::before,
   .copy-code {
     display: none !important;
+  }
+
+  /* Tables: light lines; a long one continues on the next page, a row never
+     splits, and the heading row repeats. */
+  .prose .table-wrap,
+  .prose .katex-display {
+    overflow: visible !important;
+  }
+
+  .prose .table-wrap {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .prose table {
+    width: 100%;
+    font-size: 0.9em;
+  }
+
+  .prose :is(th, td),
+  .prose :is(th, td) + :is(th, td),
+  .prose tbody tr:last-child td {
+    border: 1px solid var(--line);
+    padding: 0.45em 0.7em;
+  }
+
+  .prose tr {
+    break-inside: avoid;
+  }
+
+  .prose blockquote {
+    break-inside: avoid;
   }
 }

@@ -79,7 +79,7 @@ const direction = isRtl(data.language) ? "rtl" : "ltr";
   >
     <div class="min-w-0">
       <!-- Search indexes the title and the note; the lines around the title (dates, buttons) are kept out of it, so results read cleanly. -->
-      <header class="mb-8 border-b border-line pb-6" data-pagefind-body data-pagefind-meta="kind:Note" data-pdf-heading={`${subject.name} · ${data.lectureLabel}`}>
+      <header class="mb-8 border-b border-line pb-6" data-pagefind-body data-pagefind-meta="kind:Note" data-pdf-heading={`${subject.name} · ${data.lectureLabel}`} data-direction={direction}>
         <!-- On paper (and in the PDF) the page has no menus: say where the note belongs. -->
         <p class="print-only mb-2 text-sm text-fg-3" data-pagefind-ignore>
           {subject.name} · {semester.name} · {data.lectureLabel} · {formatDate(data.lectureDate)}

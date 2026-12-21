@@ -293,6 +293,14 @@
   .prose summary.callout-title::after {
     display: none;
   }
+
+  /* On paper (and in the PDFs) a callout is a soft tint of its kind, with no line around it. */
+  .prose .callout {
+    border: 0;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tone) 7%, #fff);
+    break-inside: avoid;
+  }
 }
 
 .prose hr {

@@ -11,14 +11,18 @@
  * highlighted code, tables, pictures and Dari text come out exactly as they
  * do on the site.
  *
- * PDFs are written to dist/pdf/<semester>/<subject>/<lecture>.pdf. A note
- * whose page hasn't changed since the last build reuses its PDF from
- * node_modules/.cache/notex-pdf (Netlify keeps that folder between builds;
- * see netlify/plugins/notex-cache).
+ * Every note gets four versions (packages/content-schema/src/pdf.ts): A4 or
+ * A5, normal or large text. The A4, normal-text one is written to
+ * dist/pdf/<semester>/<subject>/<lecture>.pdf, the address it has always
+ * had; the others sit beside it. Nothing is printed at the top of a page;
+ * the bottom has the page number alone, on the right for left-to-right
+ * notes and on the left for right-to-left ones. A version whose page hasn't
+ * changed since the last build is reused from node_modules/.cache/notex-pdf
+ * (Netlify keeps that folder between builds; see netlify/plugins/notex-cache).
  *
- * The page's button is rendered as `data-pdf="pending"`, which prints
- * instead; this marks it "ready" in each page whose PDF was made. If no
- * browser can be found, nothing fails: the buttons keep printing.
+ * The page's button is rendered as `data-pdf="pending"`; this marks it
+ * "ready" in each page whose four PDFs were made. If no browser can be
+ * found, nothing fails: the dialog then says PDFs aren't there.
  *
  * The browser: Playwright's own Chromium if it is installed (on Netlify it is
  * installed here, once, and kept in the cache), otherwise Edge or Chrome if
@@ -33,14 +37,14 @@ import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PDF_VARIANTS, pdfVariantHref, type PageSize, type TextSize } from "@notex/content-schema/pdf";
 
 /** Raise this to make every PDF again (a change to how they are laid out). */
-const LAYOUT_VERSION = "1";
+const LAYOUT_VERSION = "2";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DIST = path.join(ROOT, "apps", "web", "dist");
 const CACHE = path.join(ROOT, "node_modules", ".cache", "notex-pdf");
-const OUT = path.join(DIST, "pdf");
 const PENDING = 'data-pdf="pending"';
 const READY = 'data-pdf="ready"';
 
@@ -50,7 +54,7 @@ const say = (message: string) => console.log(`[pdf] ${message}`);
 
 /** dist/semesters/<semester>/<subject>/<lecture>/index.html: the notes. */
 function notePages() {
-  const pages: { file: string; route: string; out: string }[] = [];
+  const pages: { file: string; route: string; base: string }[] = [];
   const semesters = path.join(DIST, "semesters");
   if (!existsSync(semesters)) return pages;
 
@@ -65,7 +69,7 @@ function notePages() {
         pages.push({
           file,
           route: `/semesters/${semester}/${subject}/${lecture}`,
-          out: path.join(OUT, semester, subject, `${lecture}.pdf`),
+          base: `/pdf/${semester}/${subject}/${lecture}`,
         });
       }
     }
@@ -176,55 +180,69 @@ async function launch(playwright: Playwright) {
 
 /* ---------- One PDF ---------- */
 
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+/** Each page size's margins. The bottom one holds the page number. */
+const MARGINS: Record<PageSize, { top: string; bottom: string; left: string; right: string }> = {
+  a4: { top: "20mm", bottom: "18mm", left: "18mm", right: "18mm" },
+  a5: { top: "14mm", bottom: "14mm", left: "13mm", right: "13mm" },
+};
 
-/** The top and bottom of each PDF page. The browser's own fonts draw these, so they stay in Latin letters. */
-function margins(heading: string) {
-  const style = "font-family: Inter, 'Segoe UI', Arial, sans-serif; font-size: 8px; color: #8a8a90; width: 100%; padding: 0 16mm; display: flex; justify-content: space-between;";
+/**
+ * Nothing at the top of a page; at the bottom, the page number alone, on the
+ * side the note is read from. The browser's own fonts draw it (digits only).
+ */
+function pageNumber(size: PageSize, direction: "ltr" | "rtl") {
+  const side = MARGINS[size].left;
+  const style = `width: 100%; padding: 0 ${side}; font-family: Inter, 'Segoe UI', Arial, sans-serif; font-size: 9px; color: #9b9a97; text-align: ${direction === "rtl" ? "left" : "right"};`;
 
   return {
-    headerTemplate: `<div style="${style}"><span>NoteX</span><span>${escapeHtml(heading)}</span></div>`,
-    footerTemplate: `<div style="${style}"><span>${escapeHtml(process.env.URL ?? "")}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    headerTemplate: "<span></span>",
+    footerTemplate: `<div style="${style}"><span class="pageNumber"></span></div>`,
   };
 }
 
-async function makePdf(page: import("playwright-core").Page, url: string, out: string) {
+async function makePdf(page: import("playwright-core").Page, url: string, out: string, size: PageSize, text: TextSize) {
   await page.goto(url, { waitUntil: "networkidle", timeout: 60_000 });
 
   // What the reader would see once everything is in: every picture loaded
-  // (not left for "when scrolled to"), every font, every callout open.
-  const heading = await page.evaluate(async () => {
-    document.querySelectorAll<HTMLImageElement>("img").forEach((image) => {
-      image.loading = "eager";
-    });
-    document.querySelectorAll<HTMLDetailsElement>("details").forEach((details) => {
-      details.open = true;
-    });
+  // (not left for "when scrolled to"), every font, every callout open, laid
+  // out for this page size and text size (the print styles in global.css).
+  const direction = await page.evaluate(
+    async ({ size, text }) => {
+      document.documentElement.dataset.pdfSize = size;
+      document.documentElement.dataset.pdfText = text;
 
-    const settled = (image: HTMLImageElement) =>
-      new Promise((resolve) => {
-        if (image.complete) return resolve(null);
-        image.addEventListener("load", resolve, { once: true });
-        image.addEventListener("error", resolve, { once: true });
+      document.querySelectorAll<HTMLImageElement>("img").forEach((image) => {
+        image.loading = "eager";
+      });
+      document.querySelectorAll<HTMLDetailsElement>("details").forEach((details) => {
+        details.open = true;
       });
 
-    await Promise.all([...document.images].map(settled));
-    await document.fonts.ready;
+      const settled = (image: HTMLImageElement) =>
+        new Promise((resolve) => {
+          if (image.complete) return resolve(null);
+          image.addEventListener("load", resolve, { once: true });
+          image.addEventListener("error", resolve, { once: true });
+        });
 
-    return document.querySelector("[data-pdf-heading]")?.getAttribute("data-pdf-heading") ?? document.title;
-  });
+      await Promise.all([...document.images].map(settled));
+      await document.fonts.ready;
+
+      return document.querySelector("article.prose")?.getAttribute("dir") === "rtl" ? "rtl" : "ltr";
+    },
+    { size, text },
+  );
 
   await page.emulateMedia({ media: "print", colorScheme: "light" });
 
   mkdirSync(path.dirname(out), { recursive: true });
   await page.pdf({
     path: out,
-    format: "A4",
+    format: size === "a5" ? "A5" : "A4",
     printBackground: true,
     displayHeaderFooter: true,
-    ...margins(heading),
-    margin: { top: "18mm", bottom: "16mm", left: "16mm", right: "16mm" },
+    ...pageNumber(size, direction),
+    margin: MARGINS[size],
   });
 }
 
@@ -240,7 +258,7 @@ async function main() {
 
   const playwright = loadPlaywright();
   if (!playwright) {
-    say("playwright-core isn't installed: skipping PDFs (the buttons will print instead).");
+    say("playwright-core isn't installed: skipping PDFs.");
     return;
   }
 
@@ -248,11 +266,14 @@ async function main() {
 
   // Which notes changed since last time? A page's HTML names its styles by
   // their contents too, so a change of look counts as a change.
-  const work = pages.map((note) => {
-    const html = readFileSync(note.file, "utf8");
-    const key = createHash("sha256").update(LAYOUT_VERSION).update(note.route).update(html).digest("hex").slice(0, 32);
-    return { ...note, html, cached: path.join(CACHE, `${key}.pdf`) };
-  });
+  const notes = pages.map((note) => ({ ...note, html: readFileSync(note.file, "utf8") }));
+
+  const work = notes.flatMap((note) =>
+    PDF_VARIANTS.map(({ size, text }) => {
+      const key = createHash("sha256").update(LAYOUT_VERSION).update(note.route).update(size).update(text).update(note.html).digest("hex").slice(0, 32);
+      return { ...note, size, text, out: path.join(DIST, pdfVariantHref(note.base, size, text)), cached: path.join(CACHE, `${key}.pdf`) };
+    }),
+  );
 
   const todo = work.filter((note) => !existsSync(note.cached));
   let browser: Awaited<ReturnType<typeof launch>> = null;
@@ -262,7 +283,7 @@ async function main() {
     browser = await launch(playwright);
 
     if (!browser) {
-      say("no browser found (Playwright's Chromium, Edge or Chrome): skipping PDFs (the buttons will print instead).");
+      say("no browser found (Playwright's Chromium, Edge or Chrome): skipping PDFs.");
       return;
     }
 
@@ -285,10 +306,10 @@ async function main() {
 
       for (let note = queue.shift(); note; note = queue.shift()) {
         try {
-          await makePdf(page, server!.url + note.route, note.cached);
+          await makePdf(page, server!.url + note.route, note.cached, note.size, note.text);
         } catch (error) {
           failed++;
-          say(`couldn't make ${note.route}: ${(error as Error).message.split("\n")[0]}`);
+          say(`couldn't make ${note.route} (${note.size}, ${note.text}): ${(error as Error).message.split("\n")[0]}`);
         }
       }
 
@@ -298,26 +319,33 @@ async function main() {
     await Promise.all(Array.from({ length: 3 }, worker));
     await context.close();
 
-    if (failed) say(`${failed} PDF(s) couldn't be made; those notes' buttons will print instead.`);
+    if (failed) say(`${failed} PDF(s) couldn't be made; those notes' dialogs will say so.`);
   } else {
     say(`all ${work.length} PDFs unchanged since the last build.`);
   }
 
-  // Put each PDF in place, and tell its page the download is there.
+  // Put each PDF in place, and tell each page whose four versions are all
+  // there that its downloads are ready.
   let ready = 0;
 
-  for (const note of work) {
-    if (!existsSync(note.cached)) continue;
+  for (const version of work) {
+    if (!existsSync(version.cached)) continue;
 
-    mkdirSync(path.dirname(note.out), { recursive: true });
-    copyFileSync(note.cached, note.out);
+    mkdirSync(path.dirname(version.out), { recursive: true });
+    copyFileSync(version.cached, version.out);
+  }
+
+  for (const note of notes) {
+    const complete = work.filter((version) => version.file === note.file).every((version) => existsSync(version.cached));
+    if (!complete) continue;
+
     writeFileSync(note.file, note.html.replace(PENDING, READY));
     ready++;
   }
 
   await browser?.close();
   server?.close();
-  say(`${ready} of ${work.length} notes have a PDF.`);
+  say(`${ready} of ${notes.length} notes have their ${PDF_VARIANTS.length} PDFs.`);
 }
 
 main().catch((error) => {
