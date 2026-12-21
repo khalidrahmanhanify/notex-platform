@@ -1,0 +1,66 @@
+---
+/**
+ * "Install app", in the top bar: shown only where NoteX can be installed and
+ * isn't yet. Android and computers (Chrome, Edge, Samsung Internet) get the
+ * browser's own install prompt. Apple lets websites show no prompt, so on an
+ * iPhone or iPad it opens a small card with the steps (Share, then Add to
+ * Home Screen). The work is lib/install.ts.
+ *
+ * For testing on a computer: localStorage["notex-device"] = "ios" shows the
+ * iPhone card.
+ */
+---
+
+<button type="button" class="icon-btn" data-install aria-label="Install app" title="Install app" hidden>
+  <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="6.5" y="2.5" width="11" height="19" rx="2.5"></rect>
+    <path d="M12 7v7M9 11l3 3 3-3"></path>
+  </svg>
+</button>
+
+<dialog class="dialog dialog-small no-print" aria-labelledby="install-title" data-install-card>
+  <div class="flex flex-col gap-4 p-5">
+    <h2 id="install-title" class="text-body font-medium">Install NoteX</h2>
+
+    <ol class="flex flex-col gap-3 text-body text-fg-2">
+      <li class="flex gap-3">
+        <span class="count w-4 flex-none">1</span>
+        <span>
+          Tap the Share button
+          <svg class="line-icon mx-1 inline size-4 align-[-2px]" viewBox="0 0 24 24" aria-label="(a square with an arrow pointing up)">
+            <path d="M8.5 9.5H7a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 17 9.5h-1.5M12 3.5v11M8.5 7L12 3.5 15.5 7"></path>
+          </svg>
+          in Safari's toolbar.
+        </span>
+      </li>
+      <li class="flex gap-3">
+        <span class="count w-4 flex-none">2</span>
+        <span>Choose <span class="text-fg">Add to Home Screen</span>.</span>
+      </li>
+      <li class="flex gap-3">
+        <span class="count w-4 flex-none">3</span>
+        <span>Tap <span class="text-fg">Add</span>.</span>
+      </li>
+    </ol>
+
+    <div class="flex justify-end">
+      <button type="button" class="btn btn-primary" data-install-done>Done</button>
+    </div>
+  </div>
+</dialog>
+
+<script is:inline>
+  // The browser offers its install prompt once, early: keep it for the button.
+  if (!window.__notexInstallListening) {
+    window.__notexInstallListening = true;
+    addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      window.__notexInstall = event;
+      document.dispatchEvent(new Event("notex:installable"));
+    });
+  }
+</script>
+
+<script>
+  import "@/lib/install";
+</script>

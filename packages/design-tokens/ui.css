@@ -653,8 +653,8 @@
     animation: fade-in 0.22s ease-out;
   }
 
-  /* A small dialog that asks a question or two (the note's "Download PDF"). */
-  .pdf-dialog {
+  /* A small dialog that asks a question or two (the note's "Download PDF", installing the app). */
+  .dialog-small {
     width: min(100% - 24px, 360px);
     margin-top: 18vh;
   }
