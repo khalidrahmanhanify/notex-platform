@@ -27,8 +27,10 @@ const astro = path.join(MODULES, "astro", "bin", "astro.mjs");
 
 run(astro, [command, ...rest]);
 
-// Search reads an index of the built pages: make it once they exist. Then a
-// PDF of every note (scripts/build/pdfs.ts), which never fails the build.
+// Search reads an index of the built pages: make it once they exist. Then
+// every note's PDFs (scripts/build/pdfs.ts), then the list of everything the
+// offline app reads (scripts/build/offline-list.ts), last because the PDFs
+// rewrite note pages. Neither ever fails the build.
 if (command === "build") {
   const pagefind = path.join(MODULES, "pagefind", "lib", "runner", "bin.cjs");
   run(pagefind, ["--site", "dist"]);
@@ -36,4 +38,6 @@ if (command === "build") {
   if (process.env.NOTEX_SKIP_PDF !== "1") {
     spawnSync(process.execPath, [path.join(ROOT, "scripts", "build", "pdfs.ts")], { cwd: ROOT, stdio: "inherit" });
   }
+
+  spawnSync(process.execPath, [path.join(ROOT, "scripts", "build", "offline-list.ts")], { cwd: ROOT, stdio: "inherit" });
 }

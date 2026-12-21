@@ -52,6 +52,18 @@
     Cache-Control = "no-cache"
 
 [[headers]]
+  for = "/sw-core.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+# The list of everything the offline app saves: asked for each time the app
+# opens, so always checked (a quick "not changed" when it hasn't).
+[[headers]]
+  for = "/offline.json"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
