@@ -1,85 +1,157 @@
 /*
- * NoteX's service worker: the site, kept on the device, for slow and missing
- * connections.
+ * NoteX's service worker: the offline app. Everything NoteX keeps on the
+ * device goes through here (docs/superpowers/specs/2026-12-21-offline-app-design.md).
  *
  * - Pages: asked of the network first, so they are up to date whenever it
  *   answers. If it hasn't answered within a few seconds and the page was
- *   opened before, the copy kept here is shown at once (and the fresh one is
- *   kept for next time when it arrives). With no connection at all, kept
- *   pages still open; others get the offline page.
+ *   saved before, the saved copy is shown at once (and the fresh one saved
+ *   when it arrives). Offline, saved pages open; others get the offline page.
  * - The site's own files (/_astro/…: styles, scripts, fonts, pictures) have
- *   their contents in their names, so they never change: kept on first use
- *   and never asked for again.
+ *   their contents in their names: saved on first use, never asked for
+ *   again. Offline, a picture saved at one width stands in for another.
+ * - Slides, files and note PDFs (/materials/…, /pdf/…): saved in the
+ *   device's database (IndexedDB) once opened, and given from there after.
  * - The search index: shown from here, refreshed in the background.
- * - Slides and PDFs are left to the browser's own cache (they are large, and
- *   keeping them all would fill a phone).
+ * - The first visit saves what the site needs to open at all (the main
+ *   pages, styles, scripts, fonts): the list's `shell`.
  *
+ * The list of everything (/offline.json, made by scripts/build/offline-list.ts)
+ * says what each thing's fingerprint is. Each saved thing is recorded with
+ * the fingerprint it had, why it was saved ("opened", or "semester": saved
+ * with the current semester) and its semester, so /__notex/sync can delete
+ * what left the site, and report what changed.
+ *
+ * The page asks things of the worker at three addresses that never reach
+ * the network: /__notex/saved, /__notex/sync and /__notex/semester
+ * (apps/web/src/lib/offline/bridge.ts). A request carrying the header
+ * `X-NoteX-Save: semester` is saved as part of the current semester.
+ *
+ * The rules themselves are in sw-core.js (tested: tests/sw-core.test.ts).
  * Registered by Base.astro, on the published site only.
  */
 
-const VERSION = "v1";
+importScripts("/sw-core.js");
+
+const { pagePath, pageKey, isPage, pictureFamily, planSync, assetsToDelete, semesterTodo, saveSafely } = self.NotexCore;
+
+const VERSION = "v2";
 const PAGES = `notex-pages-${VERSION}`;
 const FILES = `notex-files-${VERSION}`;
 const SEARCH = `notex-search-${VERSION}`;
-const KEEP = [PAGES, FILES, SEARCH];
+const LIST = `notex-list-${VERSION}`;
+const KEEP = [PAGES, FILES, SEARCH, LIST];
 
-/** How long a page may take before a kept copy is shown instead. */
+/** How long a page may take before a saved copy is shown instead. */
 const PATIENCE = 3500;
-/** How many pages are kept (the oldest go first). */
-const MAX_PAGES = 120;
+/** Saved on the first visit even if the list can't be read. */
+const MAIN_PAGES = ["/", "/semesters/", "/subjects/", "/about/", "/offline/"];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(PAGES)
-      .then((cache) => cache.addAll(["/", "/offline/"]))
-      .catch(() => {})
-      .then(() => self.skipWaiting()),
-  );
-});
+/* ---------- The database: saved files, and a record of everything saved ---------- */
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((names) => Promise.all(names.filter((name) => name.startsWith("notex-") && !KEEP.includes(name)).map((name) => caches.delete(name))))
-      .then(() => self.clients.claim()),
-  );
-});
+let opening = null;
 
-/** A page of the site, not a file: no extension on the last part of its path. */
-const isPage = (url) => !/\.[a-z0-9]{1,5}$/i.test(url.pathname);
+function database() {
+  opening ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open("notex", 1);
 
-async function trimPages() {
-  const cache = await caches.open(PAGES);
-  const keys = await cache.keys();
-  const extra = keys.length - MAX_PAGES;
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("items")) db.createObjectStore("items", { keyPath: "url" });
+      if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs", { keyPath: "url" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  }).catch((error) => {
+    opening = null;
+    throw error;
+  });
 
-  for (let i = 0; i < extra; i++) await cache.delete(keys[i]);
+  return opening;
 }
 
-/** The same page whatever the address ends with: "/a/b" and "/a/b/" are one. */
-const pageKey = (url) => {
-  const clean = new URL(url);
-  clean.hash = "";
-  clean.search = "";
-  if (!clean.pathname.endsWith("/")) clean.pathname += "/";
-  return clean.href;
-};
+async function store(name, mode, work) {
+  const db = await database();
+
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(name, mode);
+    const request = work(transaction.objectStore(name));
+
+    transaction.oncomplete = () => resolve(request?.result);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+const getItem = (url) => store("items", "readonly", (items) => items.get(url)).catch(() => undefined);
+const allItems = () => store("items", "readonly", (items) => items.getAll()).catch(() => []);
+const putItem = (item) => store("items", "readwrite", (items) => items.put(item));
+const deleteItem = (url) => store("items", "readwrite", (items) => items.delete(url));
+const getBlob = (url) => store("blobs", "readonly", (blobs) => blobs.get(url)).catch(() => undefined);
+const putBlob = (record) => store("blobs", "readwrite", (blobs) => blobs.put(record));
+const deleteBlob = (url) => store("blobs", "readwrite", (blobs) => blobs.delete(url));
+
+/* ---------- The list of everything ---------- */
+
+async function storedList() {
+  const kept = await (await caches.open(LIST)).match("/offline.json");
+  return kept ? kept.json() : null;
+}
+
+/** The latest list from the site (a quick "not changed" when it hasn't), kept for offline. */
+async function freshList() {
+  const response = await fetch("/offline.json", { cache: "no-cache" });
+  if (!response.ok) throw new Error(`offline.json: ${response.status}`);
+
+  const copy = response.clone();
+  await saveSafely(async () => (await caches.open(LIST)).put("/offline.json", copy));
+  return response.json();
+}
+
+const semesterOf = (path) => path.match(/^\/(?:semesters|materials|pdf)\/([^/]+)\//)?.[1] ?? null;
+
+/** Why a request is being saved: with the current semester, or because the person opened it. */
+const reasonOf = (request) => (request.headers.get("X-NoteX-Save") === "semester" ? "semester" : "opened");
+
+/** A prefetch (a link pointed at) is not an opening: it isn't saved. */
+const isPrefetch = (request) => /prefetch/i.test(request.headers.get("Sec-Purpose") ?? request.headers.get("Purpose") ?? "");
+
+/** Records a saved page or file with its fingerprint from the list. "opened" is never undone by "semester". */
+async function remember(url, kind, reason, list) {
+  const known = list ?? (await storedList().catch(() => null));
+  const entry = known ? (kind === "page" ? known.pages[url] : known.files[url]) : null;
+  const before = await getItem(url);
+
+  return saveSafely(() =>
+    putItem({
+      url,
+      kind,
+      hash: entry?.hash ?? null,
+      reason: before?.reason === "opened" || reason === "opened" ? "opened" : "semester",
+      semester: entry?.semester ?? semesterOf(url),
+      savedAt: Date.now(),
+    }),
+  );
+}
+
+/* ---------- Pages ---------- */
 
 async function page(request, event) {
   const cache = await caches.open(PAGES);
   const key = pageKey(request.url);
+  const path = pagePath(request.url);
+  const save = !isPrefetch(request);
 
   const fromNetwork = fetch(request).then((response) => {
-    if (response.ok && response.type === "basic" && (response.headers.get("content-type") ?? "").includes("text/html")) {
+    if (save && response.ok && response.type === "basic" && (response.headers.get("content-type") ?? "").includes("text/html")) {
       const copy = response.clone();
-      event.waitUntil(cache.put(key, copy).then(trimPages));
+      event.waitUntil(
+        saveSafely(() => cache.put(key, copy)).then((saved) => (saved ? remember(path, "page", reasonOf(request)) : false)),
+      );
     }
     return response;
   });
 
-  // Keep the fresh copy coming even if a kept one is shown first.
+  // Keep the fresh copy coming even if a saved one is shown first.
   event.waitUntil(fromNetwork.catch(() => {}));
 
   const kept = await cache.match(key);
@@ -88,7 +160,7 @@ async function page(request, event) {
     try {
       return await fromNetwork;
     } catch {
-      return (await cache.match(pageKey(new URL("/offline/", request.url)))) ?? Response.error();
+      return (await cache.match(pageKey(new URL("/offline/", request.url).href))) ?? Response.error();
     }
   }
 
@@ -103,22 +175,93 @@ async function page(request, event) {
   }
 }
 
+/* ---------- The site's own files ---------- */
+
 async function forever(request, event) {
   const cache = await caches.open(FILES);
-  const kept = await cache.match(request);
+  // Their names say what they hold, so a saved copy always answers (whatever the server said it varies by).
+  const kept = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
   if (kept) return kept;
 
-  const response = await fetch(request);
-  if (response.ok) event.waitUntil(cache.put(request, response.clone()));
-  return response;
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const copy = response.clone();
+      event.waitUntil(saveSafely(() => cache.put(request, copy)));
+    }
+    return response;
+  } catch (error) {
+    // Offline, and this width of a picture was never saved: any saved width of it will do.
+    const family = pictureFamily(new URL(request.url).pathname);
+
+    if (family) {
+      const sibling = (await cache.keys()).find((key) => new URL(key.url).pathname.startsWith(family));
+      if (sibling) return cache.match(sibling, { ignoreVary: true });
+    }
+
+    throw error;
+  }
 }
+
+/** The icons and the manifest: the network, or the copy saved on the first visit. */
+async function shellFile(request) {
+  try {
+    return await fetch(request);
+  } catch (error) {
+    const kept = await (await caches.open(FILES)).match(request, { ignoreSearch: true, ignoreVary: true });
+    if (kept) return kept;
+    throw error;
+  }
+}
+
+/* ---------- Slides, files and note PDFs ---------- */
+
+const fileResponse = (data, type) =>
+  new Response(data, { headers: { "Content-Type": type, "Content-Length": String(data.byteLength) } });
+
+async function file(request, event) {
+  const path = new URL(request.url).pathname;
+  const reason = reasonOf(request);
+  const [record, item] = await Promise.all([getBlob(path), getItem(path)]);
+
+  if (record && !item?.stale) {
+    if (reason === "opened" && item?.reason !== "opened") event.waitUntil(remember(path, "file", "opened"));
+    return fileResponse(record.data, record.type);
+  }
+
+  try {
+    const response = await fetch(request);
+    if (!response.ok) return response;
+
+    // The page gets the file as it arrives; a copy is saved once it is whole.
+    const copy = response.clone();
+    event.waitUntil(
+      (async () => {
+        const data = await copy.arrayBuffer();
+        const type = copy.headers.get("content-type") ?? "application/octet-stream";
+        if (await saveSafely(() => putBlob({ url: path, data, type }))) await remember(path, "file", reason);
+      })().catch(() => {}),
+    );
+
+    return response;
+  } catch {
+    // Offline: an outdated copy is better than none.
+    if (record) return fileResponse(record.data, record.type);
+    return new Response("Needs a connection", { status: 504, headers: { "Content-Type": "text/plain" } });
+  }
+}
+
+/* ---------- The search index ---------- */
 
 async function refreshLater(request, event) {
   const cache = await caches.open(SEARCH);
   const kept = await cache.match(request);
 
   const fresh = fetch(request).then((response) => {
-    if (response.ok) event.waitUntil(cache.put(request, response.clone()));
+    if (response.ok) {
+      const copy = response.clone();
+      event.waitUntil(saveSafely(() => cache.put(request, copy)));
+    }
     return response;
   });
 
@@ -130,6 +273,125 @@ async function refreshLater(request, event) {
   return fresh;
 }
 
+/* ---------- What the page can ask ---------- */
+
+const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+
+async function saved() {
+  const items = await allItems();
+  return {
+    pages: items.filter((item) => item.kind === "page").map((item) => item.url),
+    files: items.filter((item) => item.kind === "file").map((item) => item.url),
+  };
+}
+
+/** Reads the latest list; deletes what left the site (and pictures and old files nothing uses); reports what changed. */
+async function sync() {
+  const list = await freshList();
+  const items = await allItems();
+  const plan = planSync(list, items);
+  const pages = await caches.open(PAGES);
+  const files = await caches.open(FILES);
+  const removed = new Set(plan.remove);
+
+  for (const item of items) {
+    if (removed.has(item.url)) {
+      if (item.kind === "page") await pages.delete(new URL(item.url, self.location.origin).href);
+      else await deleteBlob(item.url).catch(() => {});
+      await deleteItem(item.url).catch(() => {});
+    } else if (plan.stale.includes(item.url) && !item.stale) {
+      await saveSafely(() => putItem({ ...item, stale: true }));
+    }
+  }
+
+  const keptPages = items.filter((item) => item.kind === "page" && !removed.has(item.url));
+  const html = await Promise.all(
+    keptPages.map(async (item) => (await (await pages.match(new URL(item.url, self.location.origin).href))?.text()) ?? ""),
+  );
+  const keys = await files.keys();
+  const doomed = new Set(assetsToDelete(keys.map((key) => new URL(key.url).pathname), list, html));
+
+  for (const key of keys) {
+    if (doomed.has(new URL(key.url).pathname)) await files.delete(key);
+  }
+
+  return { current: list.current, refresh: plan.refresh, stale: plan.stale };
+}
+
+/** What the current semester still needs; changed files count as needed. */
+async function semester() {
+  const list = (await storedList().catch(() => null)) ?? (await freshList().catch(() => null));
+  if (!list) return { semester: null, todo: [], todoBytes: 0, total: 0, saved: 0 };
+
+  const items = await allItems();
+  const keys = await (await caches.open(FILES)).keys();
+  const have = [...items.filter((item) => !item.stale).map((item) => item.url), ...keys.map((key) => new URL(key.url).pathname)];
+
+  return { semester: list.current, ...semesterTodo(list, have) };
+}
+
+async function internal(path) {
+  try {
+    if (path === "/__notex/saved") return json(await saved());
+    if (path === "/__notex/sync") return json(await sync());
+    if (path === "/__notex/semester") return json(await semester());
+    return json(null, 404);
+  } catch {
+    // Offline (no list to read), or storage refused: the page carries on without.
+    return json(null, 503);
+  }
+}
+
+/* ---------- Installing and starting ---------- */
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      let list = null;
+      try {
+        list = await freshList();
+      } catch {
+        // No list yet: the main pages alone.
+      }
+
+      const pages = await caches.open(PAGES);
+      const files = await caches.open(FILES);
+
+      await Promise.all(
+        (list?.shell ?? MAIN_PAGES).map(async (path) => {
+          try {
+            const response = await fetch(path);
+            if (!response.ok) return;
+
+            if (isPage(path)) {
+              if (await saveSafely(() => pages.put(pageKey(new URL(path, self.location.origin).href), response))) {
+                await remember(path, "page", "opened", list);
+              }
+            } else {
+              await saveSafely(() => files.put(path, response));
+            }
+          } catch {
+            // Saved the next time it is used instead.
+          }
+        }),
+      );
+
+      await self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((name) => name.startsWith("notex-") && !KEEP.includes(name)).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+const SHELL_FILES = new Set(["/site.webmanifest", "/favicon.svg", "/icon-192.png", "/apple-touch-icon.png"]);
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -137,15 +399,19 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.startsWith("/_astro/")) return event.respondWith(forever(request, event));
-  if (url.pathname.startsWith("/pagefind/")) return event.respondWith(refreshLater(request, event));
-  if (url.pathname.startsWith("/materials/") || url.pathname.startsWith("/pdf/")) return;
-  // Netlify's own files (its badge script lives at /.netlify/scripts/…) are none of ours.
-  if (url.pathname.startsWith("/.netlify/") || url.pathname === "/sw.js") return;
+  const path = url.pathname;
+
+  if (path.startsWith("/__notex/")) return event.respondWith(internal(path));
+  // Netlify's own files (its badge script lives at /.netlify/scripts/…), the worker itself and the list are none of ours.
+  if (path.startsWith("/.netlify/") || path === "/sw.js" || path === "/sw-core.js" || path === "/offline.json") return;
+  if (path.startsWith("/_astro/")) return event.respondWith(forever(request, event));
+  if (path.startsWith("/pagefind/")) return event.respondWith(refreshLater(request, event));
+  if (path.startsWith("/materials/") || path.startsWith("/pdf/")) return event.respondWith(file(request, event));
+  if (SHELL_FILES.has(path)) return event.respondWith(shellFile(request));
 
   // A page: the browser opening it, or the site's router fetching it. Never a
   // script, style or picture that happens to have no extension (answering
   // one of those with a page is what the browser then refuses to run).
-  const fetchedPage = request.destination === "" && isPage(url);
+  const fetchedPage = request.destination === "" && isPage(path);
   if (request.mode === "navigate" || fetchedPage) event.respondWith(page(request, event));
 });
