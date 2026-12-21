@@ -1,0 +1,45 @@
+---
+/**
+ * NoteX's PDF viewer: a full-screen dialog with Close, the file's name and
+ * page count, zoom and Download. Links marked `data-pdf-open` (with
+ * `data-title` and `data-file-name`) open in it; lib/pdf-viewer.ts does the work.
+ */
+---
+
+<dialog class="pdf-viewer no-print" aria-labelledby="pdf-viewer-title" data-pdf-viewer>
+  <div class="pdf-viewer-bar">
+    <button type="button" class="icon-btn" data-viewer-close aria-label="Close" title="Close">
+      <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+
+    <div class="min-w-0 flex-1">
+      <p id="pdf-viewer-title" class="truncate text-body font-medium" dir="auto" data-viewer-title></p>
+      <p class="text-meta text-fg-3 tabular-nums" data-viewer-status role="status"></p>
+    </div>
+
+    <button type="button" class="icon-btn" data-viewer-zoom="out" aria-label="Zoom out" title="Zoom out">
+      <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 12h12"></path>
+      </svg>
+    </button>
+    <button type="button" class="icon-btn" data-viewer-zoom="in" aria-label="Zoom in" title="Zoom in">
+      <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 6v12M6 12h12"></path>
+      </svg>
+    </button>
+    <button type="button" class="btn max-sm:w-10 max-sm:px-0" data-viewer-download aria-label="Download" title="Download">
+      <svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path>
+      </svg>
+      <span class="max-sm:hidden">Download</span>
+    </button>
+  </div>
+
+  <div class="pdf-viewer-pages quiet-scroll" data-viewer-pages data-lenis-prevent></div>
+</dialog>
+
+<script>
+  import "@/lib/pdf-viewer";
+</script>

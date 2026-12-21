@@ -5,6 +5,7 @@ import type { GetStaticPaths } from "astro";
 import { Icon } from "astro-icon/components";
 import Base from "@/layouts/Base.astro";
 import NoteRow from "@/components/NoteRow.astro";
+import PdfViewer from "@/components/PdfViewer.astro";
 import {
   fileHref,
   fileKind,
@@ -129,8 +130,12 @@ const facts = [subject.teacher, subject.room && roomLabel(subject.room), subject
                     <Row
                       class:list={["row", { "text-fg-3": !file.available }]}
                       {...(file.available
-                        ? // A file, not a page: the router leaves it to the browser.
-                          { href: fileHref(file), "data-astro-reload": true }
+                        ? // A file, not a page: the router leaves it to the browser. A PDF opens in NoteX's own viewer.
+                          {
+                            href: fileHref(file),
+                            "data-astro-reload": true,
+                            ...(file.kind === "PDF" ? { "data-pdf-open": true, "data-title": file.title, "data-file-name": file.path.split("/").pop() } : {}),
+                          }
                         : {})}
                     >
                       <span class="file-kind" aria-hidden="true">
@@ -198,6 +203,8 @@ const facts = [subject.teacher, subject.room && roomLabel(subject.room), subject
       }
     </div>
   </div>
+
+  {files.some((file) => file.available && file.kind === "PDF") && <PdfViewer />}
 </Base>
 
 <script>
