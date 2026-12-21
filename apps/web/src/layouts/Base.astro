@@ -56,6 +56,10 @@ const parent = crumbs.at(-1);
     <meta name="description" content={description} />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)" />
+    <!-- Installed on a phone's home screen, it opens as an app of its own (site.webmanifest). -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="NoteX" />
 
     <link rel="canonical" href={canonical} />
     <!-- Icons and the app manifest: the brand kit (assets/branding/web). -->
@@ -412,6 +416,8 @@ const parent = crumbs.at(-1);
    */
   import Lenis from "lenis";
   import "lenis/dist/lenis.css";
+  // The offline app's work on every page (saving, renewing, what needs a connection).
+  import "@/lib/offline/page";
 
   const quiet = matchMedia("(prefers-reduced-motion: reduce)");
   let lenis: Lenis | null = null;

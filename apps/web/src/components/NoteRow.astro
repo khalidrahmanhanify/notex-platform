@@ -19,7 +19,7 @@ const { data } = note;
     <span class="morph max-w-full text-body font-medium" dir="auto" data-morph={noteMorph(data)}>
       {data.title}
     </span>
-    <span class="truncate text-meta text-fg-3" dir="auto">
+    <span class="truncate text-meta text-fg-3" dir="auto" data-offline-meta>
       {context ?? data.description}
     </span>
   </span>

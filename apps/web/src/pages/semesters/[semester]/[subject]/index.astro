@@ -138,7 +138,7 @@ const facts = [subject.teacher, subject.room && roomLabel(subject.room), subject
                       </span>
                       <span class="flex min-w-0 flex-1 flex-col">
                         <span class="truncate text-body font-medium" dir="auto">{file.title}</span>
-                        <span class="text-meta text-fg-3">
+                        <span class="text-meta text-fg-3" data-offline-meta>
                           {file.available ? (formatDate(file.date) ?? "Download") : "Not uploaded yet"}
                         </span>
                       </span>

@@ -109,13 +109,16 @@ async function freshList() {
 
 const semesterOf = (path) => path.match(/^\/(?:semesters|materials|pdf)\/([^/]+)\//)?.[1] ?? null;
 
-/** Why a request is being saved: with the current semester, or because the person opened it. */
-const reasonOf = (request) => (request.headers.get("X-NoteX-Save") === "semester" ? "semester" : "opened");
+/** Why a request is being saved: with the current semester, renewed (keeping its reason), or because the person opened it. */
+function reasonOf(request) {
+  const reason = request.headers.get("X-NoteX-Save");
+  return reason === "semester" || reason === "renew" ? reason : "opened";
+}
 
 /** A prefetch (a link pointed at) is not an opening: it isn't saved. */
 const isPrefetch = (request) => /prefetch/i.test(request.headers.get("Sec-Purpose") ?? request.headers.get("Purpose") ?? "");
 
-/** Records a saved page or file with its fingerprint from the list. "opened" is never undone by "semester". */
+/** Records a saved page or file with its fingerprint from the list. "opened" is never undone by "semester"; "renew" keeps what it was. */
 async function remember(url, kind, reason, list) {
   const known = list ?? (await storedList().catch(() => null));
   const entry = known ? (kind === "page" ? known.pages[url] : known.files[url]) : null;
@@ -126,7 +129,7 @@ async function remember(url, kind, reason, list) {
       url,
       kind,
       hash: entry?.hash ?? null,
-      reason: before?.reason === "opened" || reason === "opened" ? "opened" : "semester",
+      reason: reason === "renew" ? (before?.reason ?? "opened") : before?.reason === "opened" || reason === "opened" ? "opened" : "semester",
       semester: entry?.semester ?? semesterOf(url),
       savedAt: Date.now(),
     }),

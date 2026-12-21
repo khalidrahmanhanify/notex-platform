@@ -703,6 +703,18 @@
     outline-offset: 2px;
   }
 
+  /* Offline, a note, file or card that isn't saved on this device: dimmed, and it says
+     "Needs a connection" (apps/web/src/lib/offline/page.ts); pressing it does nothing. */
+  [data-offline="missing"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  [data-offline="missing"]:is(.card, .row):is(:hover, :active) {
+    transform: none;
+    box-shadow: none;
+  }
+
   .search-results a {
     display: flex;
     align-items: center;
