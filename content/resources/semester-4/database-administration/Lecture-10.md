@@ -28,7 +28,7 @@ status: published
 
 A JOIN allows us to retrieve related information from different tables.
 
-![DbSchema | How to Document PostgreSQL Databases](https://images.openai.com/static-rsc-4/CKyWQJGe-rBydefqo_kPklcUUpttp_rTAoatuHkmUsEkJqBGN8pItOUBP0LfxUriFiF2cVbdN4xyNq4AC3uX3lM3Ruq_e4NLnxbTVEhz0bBZTSeBE0935AqX0th6cIXpfVrBp3dXettYNJxBdz7ZpH6l2-Gg4aA79s3HBm4w3eU?purpose=inline)
+![DbSchema | How to Document PostgreSQL Databases](./images/lecture-10-1.jpg)
 
 ## **The Four JOIN Types**
 

@@ -30,7 +30,7 @@ status: published
 
 ### **۱. استعمار کشورهای اسلامی توسط ایتالیا**
 
-![Timeline: Colonialismo italiano | Timetoast](https://images.openai.com/static-rsc-4/ZdXk5DCHnmlUBxGh5OMwbKDz2HmF0gxn6HuDqCgAtuL-gkLjMwm--ispnpvzEplZnT9zAhsXw_w6G24dw6rWn6XDB32ZanJ6UXFQ_zruux8KhUKoquBxs8zyr-cPSq6ogOH_aE8W9iNL6bS5RgqhFYI015D-2g1fsvTfxTzQiNo?purpose=inline)
+![Timeline: Colonialismo italiano | Timetoast](./images/lecture-10-1.jpg)
 
 **الف) صومالیا و اریتره – ۱۸۸۷**
 
@@ -52,7 +52,7 @@ status: published
 
 **ب) لیبی – ۱۹۱۱**
 
-![Omar al Mukhtar and the First Italian Invasion of Libya, 1911-1916 — Libyan Heritage House](https://images.openai.com/static-rsc-4/bWc1gMhlcSaryM9UhRrpziDjo0vramwFim99FYtjrTgziYscw2fziKTDuwVe5TTlOSlFGQG92vSUQmCpK32Xet_Ke7uSbfSLwkiRfiAdYqpaz_jFNGP_BEOjtAsBGOyKhGQc25dE3XH37caZDg_GPFQQsAUrJXVTX_k32dgaUCo?purpose=inline)
+![Omar al Mukhtar and the First Italian Invasion of Libya, 1911-1916 — Libyan Heritage House](./images/lecture-10-2.jpg)
 
 - لیبی در شمال آفریقا قرار دارد.
 - در آن زمان لیبی تحت حکومت امپراتوری عثمانی بود.
@@ -74,7 +74,7 @@ status: published
 
 ### **۲. استعمار کشورهای اسلامی آسیای مرکزی توسط شوروی**
 
-![Les nouvelles frontières de l’Asie centrale : États, nations et régions en recomposition](https://images.openai.com/static-rsc-4/9fdOi6qt6EED2WTptl6YQoS8A2grbfxHIxoZ1N0C0ppjcTzGN89Afgo7aacbSzZWYaJYp2DEfdGC_PbdPOzZuBw-AvnH12c-zVPLeSscvws_eGu2mzn3bsMR0FUo-istDOTHTCJvBePam2Y_mZwEOU5jxFlhWN0bMxH0WOZHDTQ?purpose=inline)
+![Les nouvelles frontières de l’Asie centrale : États, nations et régions en recomposition](./images/lecture-10-3.jpg)
 
 **کشورهای آسیای مرکزی:**
 
@@ -159,7 +159,7 @@ status: published
 
 ### **نقشه کشورهای مورد بحث**
 
-![The dawn of a new Horn of Africa: Israel recognises Somaliland - L'Europeista](https://images.openai.com/static-rsc-4/kr2Fol8EIcfHhDm-BX-_XAsyWcUYWf4LuCHDYY5FTz5D-fN4XxX9J1eiyuatAidkP9A4YCiZAhuorcyUWVR9fucn20sRmrQi_VJbESq8LT1EfyaEcjCoS1b_OaIgmMHQ_Yt3F2RsmWlJKBdzTavGtK48DQPWPY6WPcndTYytqos?purpose=inline)
+![The dawn of a new Horn of Africa: Israel recognises Somaliland - L'Europeista](./images/lecture-10-4.jpg)
 
 ### **خلاصه تاریخ استقلال کشورها**
 

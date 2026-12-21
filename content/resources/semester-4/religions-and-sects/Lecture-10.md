@@ -57,7 +57,7 @@ status: published
 
 ### **۱. نصیریه**
 
-![مسجد الشعراني وضريح الميمون الطبراني في اللاذقية](https://images.openai.com/static-rsc-4/AKAUeCY0yGC_rNOkxvNqoqatnznoiwyzTYSUWa3htascqh42utUvBYMI11tNpuCkSylvGesSvoMlClyxfliM11ZVAfx6Luumye2TwXpY2y4cN8F-6pXbWmmqHdfghk0i_f_U4wucWxtMzwbrKEF24PNp8bsW5qQntEn7jrYus0g?purpose=inline)
+![مسجد الشعراني وضريح الميمون الطبراني في اللاذقية](./images/lecture-10-1.jpg)
 
 **تعریف و پیدایش:**
 
@@ -91,7 +91,7 @@ status: published
 
 ### **۲. قرامطه (قرمطیان)**
 
-![The Best Hotels in Adliya, Manama - 2026 Updated Prices | Expedia](https://images.openai.com/static-rsc-4/a4WKTN4xk_RtLlcp_u93XMCAGXfB5ljE8blyCNuvKp8WzEOEp-DFOff3ONbbvXJGTM_2O_EeQA8qyj2bJztoHqTviE-moijXx-UySKPfQez9V1mhM0Ah7sr4LRJWJh5kgss-J5SRTy3tZUFXXZyMsYS1DFuyNCrHH7MXLSK5pEc?purpose=inline)
+![The Best Hotels in Adliya, Manama - 2026 Updated Prices | Expedia](./images/lecture-10-2.jpg)
 
 **تعریف و پیدایش:**
 
@@ -128,7 +128,7 @@ status: published
 
 ### **۳. دروزیه**
 
-![لا يشبهها أي مكان آخر... خلوات البياضة والصدى الأطهر - kayan24](https://images.openai.com/static-rsc-4/f8wRohl932_cY5wGcmep857PsbyNf3ga6HK_pYk4WXPizl5bMEEVnG7wn71lYfRlnGwZ4R37mrqmIrDzWWtiIJO-x0h0Efcvx_JtKBCJrNyDu4JyTP2mPFUSfKo5DHDFT86MsXCZL9DDaCSt3KvhKpIXOmcoh1iZfg9MV29wZCU?purpose=inline)
+![لا يشبهها أي مكان آخر... خلوات البياضة والصدى الأطهر - kayan24](./images/lecture-10-3.jpg)
 
 **تعریف و پیدایش:**
 
@@ -191,7 +191,7 @@ status: published
 
 ### **۴. اسماعیلیه**
 
-![Splendour of Fatimid architectural legacy in Egypt remains vibrant | The Ismaili – Ismailimail](https://images.openai.com/static-rsc-4/8AuATTebpdop9e0wZShk2JrkfeQITP21LGCr46QcTSs7dKpV3txBNh0Ku4wzyx8SMMh55LG8mtltVeYQzcgR1IWomE8S10OKBRLI7bKap_khpSfOuQbgJDUQfwKzB5LTi1jCb7f1P-DZbOQ10qxxN2wtHmH1olDzNDFqm5c9PcQ?purpose=inline)
+![Splendour of Fatimid architectural legacy in Egypt remains vibrant | The Ismaili – Ismailimail](./images/lecture-10-4.jpg)
 
 **تعریف و پیدایش:**
 
@@ -245,7 +245,7 @@ status: published
 
 ### **۵. فرقه آغاخانیه**
 
-![Mensagem de Sua Alteza o Aga Khan por ocasião do Kusi Ideas Festival](https://images.openai.com/static-rsc-4/F-TSHLaDWf7UmwswzGlnXrR8ZhmWV_fexFdHD87fpLoWNywsvxPx18DSknGrevHOO-D-H5AD_KajzCwRmz1kUGhbdWYQBra0aoAlvF965v1ByqEwAXpaMMGY8wGK06_MYEtZlsGYU5j438FgLg38-n30A1M6bjEYwjwMSnBHbCw?purpose=inline)
+![Mensagem de Sua Alteza o Aga Khan por ocasião do Kusi Ideas Festival](./images/lecture-10-5.jpg)
 
 **تعریف و پیدایش:**
 

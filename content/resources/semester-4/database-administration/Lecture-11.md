@@ -73,7 +73,7 @@ For example:
 
 **Relationship:** One department can have many students, but each student can reference one department.
 
-![Referential integrity in DBMS - Scaler Topics](https://images.openai.com/static-rsc-4/GO765htx0cZVmrxULsysdqnl312xN8uGZRzcu5e528wnvoeW4dJRz2Sv2fHj2_0sxa2LIV1WjHKF0NZjlr_ONgDvJS9i-6vEdqNlaN8WllsXRk_0YNi8y0nK7s9h9-qR1LCjE4ppsUzfbWyhUJZr3HzFBqm3-k97Toz9TqFymaI?purpose=inline)
+![Referential integrity in DBMS - Scaler Topics](./images/lecture-11-1.jpg)
 
 ## **Example / Code**
 
