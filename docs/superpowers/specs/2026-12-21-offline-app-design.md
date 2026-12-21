@@ -68,8 +68,9 @@ like any other app.
 - YouTube videos offline (they stream from YouTube).
 - Offline search beyond what works today (searches made before). The search
   index is not downloaded in the background.
-- An in-app PDF viewer (on the roadmap, separate work). PDFs open the way the
-  phone normally opens them.
+- A full-featured PDF viewer (search, thumbnails, annotations). The viewer
+  added here (see "After the review") is the minimum: pages, zoom by pinch or
+  buttons, Close, Download.
 - App-store apps (no native wrapper).
 - Any background download in an ordinary browser tab: only the installed app
   downloads in the background. Ordinary visitors keep what they open.
@@ -203,10 +204,8 @@ nothing changed) and compares fingerprints with what is saved:
   "Needs a connection" instead of their date or "Download", and pressing one
   doesn't try to load it. Pages that aren't saved still show the existing
   offline page.
-- **Opening a saved PDF offline:** on iPhone and computers it opens in the
-  browser's viewer; on Android it is handed to the phone (saved to
-  Downloads and opened in its PDF app). Online, opening a PDF works as it
-  does now, and the copy is saved.
+- **Opening a slide or file:** it opens in NoteX's own PDF viewer, online
+  or offline (see "After the review"), and the copy is saved.
 
 ## My calls (the owner can change these)
 
@@ -221,6 +220,86 @@ nothing changed) and compares fingerprints with what is saved:
   site uses today.
 - The saving state appears on the current semester's page only, in the
   installed app only. No settings page and no "free up space" control.
+
+## After the review (2026-12-21)
+
+A reviewer read this design as a builder would. What came of it:
+
+- **PDFs open inside NoteX, in a viewer, never by leaving the page.** An app
+  added to an iPhone's home screen has no back button: a PDF opened in place
+  of the page traps the person, and a new window (Safari's sheet) can't use
+  the saved copies offline. On Android a PDF link goes to the phone's
+  downloader, around the service worker. So a slide or file row opens a
+  full-screen viewer over the page (Close, Download, page count), drawing
+  the PDF with **PDF.js** (`pdfjs-dist`, Mozilla's; about 1 MB, loaded only
+  when a PDF is first opened, kept for offline like the site's own files).
+  The PDF's bytes come from the phone's database when saved, else from the
+  network (and are then saved). PowerPoint files (3 of them) can't be shown:
+  their row downloads them, as today. My call, the owner didn't object; it
+  is the brief's §11 PDF viewer, in its simplest form.
+- **The 11 pictures in four Semester 4 notes that point at
+  `images.openai.com`** (database-administration lectures 10 and 11,
+  ideological-studies lecture 10, religions-and-sects lecture 10) are copied
+  into each subject's `images/` folder once and the notes point at the
+  copies, so they are built, fingerprinted and saved like every other
+  picture. Only the picture links in those four files change. My call.
+- **Hotspots** report as Wi‑Fi in Chrome. The automatic download stays as the
+  owner decided; its progress line on the semester page has a "Stop" link,
+  after which the semester waits for the button.
+- **When another semester becomes current,** whatever was saved only because
+  the old one was current is deleted; anything opened stays. Each saved item
+  records why it was saved (`opened` or `semester`).
+- **Downloads move only while the app is open** and pick up where they left
+  off when it next opens. No extra "keep NoteX open" text.
+- **In an ordinary browser tab,** a changed saved page is renewed the next
+  time it is opened (pages are network-first anyway); removed things are
+  deleted; nothing downloads in the background.
+
+## The note PDFs, redone (owner's request, 2026-12-21)
+
+The owner: "it should create a perfect pdf like the notion ones … handle the
+rtl and ltr languages … only show the page number in the bottom right or
+left and nothing else … the user should choose what page type", with
+Notion's export dialog as the example. They chose **page size A4 or A5, and
+text size Normal or Large**.
+
+What was found: on the live site "Download PDF" already downloads a real
+PDF; the print dialog only appears on `localhost`, where PDFs aren't made.
+The PDFs themselves carry "NoteX" and the subject at the top and the web
+address at the bottom, page 1 of some notes is half empty, and a Dari note's
+title sits on the left.
+
+- **Same engine, new look.** PDFs stay made at build time by
+  `scripts/build/pdfs.ts` with a real browser (Playwright, the way exports
+  like Notion's are made). Libraries that make PDFs inside the phone either
+  rasterise the page (blurry, unselectable, big) or can't shape Dari or draw
+  formulas, so they were rejected.
+- **Four versions of every note:** A4 or A5, Normal or Large text. The
+  A4/Normal one keeps today's address, `/pdf/<semester>/<subject>/<lecture>.pdf`;
+  the others sit beside it (the builder names them). Each is cached by the
+  page's HTML and its version, as today.
+- **The dialog.** "Download PDF" opens a small dialog in the site's own style
+  (like Notion's, simpler): Page size (A4 · A5), Text size (Normal · Large),
+  Cancel, Download. The last choice is remembered on the device. Download
+  saves the chosen file at once, named as today. It never opens the print
+  dialog. On `localhost`, where no PDFs exist, Download says so instead
+  ("PDFs are made when the site is built").
+- **The look, Notion-like:** white page, generous margins, the small line
+  (subject · semester · lecture · date) then the title, large; headings
+  clean; callouts and code in soft grey boxes; tables with light lines;
+  pictures fitted to the page width and kept from leaving half-empty pages
+  (a picture taller than what's left of a page shrinks to fit rather than
+  jumping to the next); a heading never alone at a page's foot.
+- **Nothing at the top of a page; only the page number at the bottom:**
+  bottom right for left-to-right notes, bottom left for right-to-left notes.
+- **Right-to-left notes** (Dari, Pashto) run right to left throughout,
+  title and meta line included; English words inside keep their order;
+  formulas stay left-to-right.
+- **Offline:** the current semester's background download takes the
+  A4/Normal PDF of each note; other versions are saved when chosen. Saved
+  PDFs are downloaded from the phone's database, offline too.
+- **Build cost:** 4 × ~130 = ~520 PDFs on a full redraw (only after a change
+  of look); adding a note makes its 4.
 
 ## Left to the builder
 
