@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { brand, type BrandDrawing } from "@notex/design-tokens/brand.js";
+import { mountLogoMotion, wantsLogoMotion, type LogoMotion, type LogoVariant } from "@notex/design-tokens/logo-motion.js";
+import logoFile from "@notex/design-tokens/notex-logo.riv?url";
+import playerWasm from "@rive-app/canvas-lite/rive.wasm?url";
 
 /* ---------- The app's own line icons ---------- */
 
@@ -32,6 +35,73 @@ export function Line({ name, className = "" }: { name: keyof typeof PATHS; class
 
 /* ---------- The brand (assets/branding, drawn from @notex/design-tokens/brand.js) ---------- */
 
+/** `intro`: the logo builds itself as its entrance. `idle: false`: completely still when left alone. */
+export interface Motion {
+  intro?: boolean;
+  idle?: boolean;
+}
+
+/** The animated logos on screen, so other parts of the app can tell them something. */
+const animated = new Set<LogoMotion>();
+let working = false;
+
+/** "Working on it" (publishing): the logo's pieces take turns while on. */
+export function setLogoWorking(on: boolean) {
+  working = on;
+  for (const logo of animated) logo.busy(on);
+}
+
+/** "Done": one pulse. */
+export function pulseLogo() {
+  for (const logo of animated) logo.pulse();
+}
+
+/** Lays the animated logo (notex-logo.riv, logo-motion.js) over the still one inside; without motion, or if it can't start, the still one stays. */
+function Animated({ variant, motion, children }: { variant: LogoVariant; motion: Motion; children: React.ReactNode }) {
+  const host = useRef<HTMLSpanElement>(null);
+  const { intro = false, idle = true } = motion;
+
+  useEffect(() => {
+    if (!host.current || !wantsLogoMotion()) return;
+
+    const loading = new AbortController();
+    let logo: LogoMotion | null = null;
+    const theme = new MutationObserver(() => logo?.syncColors());
+
+    mountLogoMotion(host.current, {
+      variant,
+      src: logoFile,
+      wasmUrl: playerWasm,
+      runtime: () => import("@rive-app/canvas-lite"),
+      intro,
+      idle,
+      signal: loading.signal,
+    }).then((started) => {
+      if (!started) return;
+      if (loading.signal.aborted) return started.destroy();
+
+      logo = started;
+      animated.add(started);
+      if (working) started.busy(true);
+      theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    });
+
+    return () => {
+      loading.abort();
+      theme.disconnect();
+      if (!logo) return;
+      animated.delete(logo);
+      logo.destroy();
+    };
+  }, [variant, intro, idle]);
+
+  return (
+    <span ref={host} className="relative inline-block flex-none leading-none">
+      {children}
+    </span>
+  );
+}
+
 function BrandDrawing({ drawing, height, label }: { drawing: BrandDrawing; height: number; label?: string }) {
   const [, , w, h] = drawing.viewBox.split(" ").map(Number);
 
@@ -54,15 +124,17 @@ function BrandDrawing({ drawing, height, label }: { drawing: BrandDrawing; heigh
   );
 }
 
-/** The NoteX X alone: for small places. */
-export const Logo = ({ size = 28 }: { size?: number }) => (
-  <BrandDrawing drawing={brand.symbol} height={Math.round((size * 279) / 351)} />
-);
+/** The NoteX X alone: for small places. `motion` animates it. */
+export function Logo({ size = 28, motion }: { size?: number; motion?: Motion }) {
+  const drawing = <BrandDrawing drawing={brand.symbol} height={Math.round((size * 279) / 351)} />;
+  return motion ? <Animated variant="symbol" motion={motion}>{drawing}</Animated> : drawing;
+}
 
-/** "NoteX Studio", the app's name as the brand kit draws it. */
-export const StudioWordmark = ({ height = 26 }: { height?: number }) => (
-  <BrandDrawing drawing={brand.studioWordmark} height={height} label="NoteX Studio" />
-);
+/** "NoteX Studio", the app's name as the brand kit draws it. `motion` animates it. */
+export function StudioWordmark({ height = 26, motion }: { height?: number; motion?: Motion }) {
+  const drawing = <BrandDrawing drawing={brand.studioWordmark} height={height} label="NoteX Studio" />;
+  return motion ? <Animated variant="studioWordmark" motion={motion}>{drawing}</Animated> : drawing;
+}
 
 /* ---------- The Lucide library: about 1,500 icons, bundled with the app ---------- */
 

@@ -68,12 +68,14 @@ function rgb(css) {
  *                 the logo is built and at rest (the same picture as the SVG).
  * idle:  false -> no idle moments: at rest the logo is still and nothing is drawn.
  * src or buffer: the .riv's address, or its bytes.
+ * signal: aborting it while the logo is still loading puts the still logo back at once
+ *         (once it has started, use the controller's destroy()).
  * Resolves to a controller, or null if it could not start (the still logo stays).
  */
-export async function mountLogoMotion(host, { variant, src, buffer, wasmUrl, runtime, intro = false, idle = true }) {
+export async function mountLogoMotion(host, { variant, src, buffer, wasmUrl, runtime, intro = false, idle = true, signal }) {
   const spec = LOGO_MOTION.variants[variant];
   const still = host.querySelector("svg");
-  if (!spec || !still) return null;
+  if (!spec || !still || signal?.aborted) return null;
 
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -87,11 +89,17 @@ export async function mountLogoMotion(host, { variant, src, buffer, wasmUrl, run
   if (intro) still.style.visibility = "hidden";
   host.append(canvas);
 
+  // Once only: by the time a cancelled mount finishes loading, another may be showing over the same still logo.
+  let given = false;
   const giveUp = () => {
-    still.style.visibility = "";
-    canvas.remove();
+    if (!given) {
+      given = true;
+      still.style.visibility = "";
+      canvas.remove();
+    }
     return null;
   };
+  signal?.addEventListener("abort", giveUp, { once: true });
 
   let rive;
   try {
@@ -100,6 +108,8 @@ export async function mountLogoMotion(host, { variant, src, buffer, wasmUrl, run
     return giveUp();
   }
 
+  if (given) return null;
+
   const { Rive, Layout, Fit, Alignment } = rive;
 
   return new Promise((resolve) => {
@@ -107,7 +117,7 @@ export async function mountLogoMotion(host, { variant, src, buffer, wasmUrl, run
       ...(buffer ? { buffer } : { src }),
       canvas,
       artboard: spec.artboard,
-      stateMachines: LOGO_MOTION.stateMachine,
+      stateMachine: LOGO_MOTION.stateMachine,
       autoplay: true,
       autoBind: true, // binds the Logo view model's default instance
       enableSettling: true, // no frames drawn while nothing moves
@@ -115,12 +125,12 @@ export async function mountLogoMotion(host, { variant, src, buffer, wasmUrl, run
       layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
       onLoadError: () => resolve(giveUp()),
       onLoad: () => {
-        logo.resizeDrawingSurfaceToCanvas();
-        const data = logo.viewModelInstance;
+        const data = given ? null : logo.viewModelInstance;
         if (!data) {
           logo.cleanup();
           return resolve(giveUp());
         }
+        logo.resizeDrawingSurfaceToCanvas();
 
         // The same two colours the SVG uses: the X in --brand-mark, the letters in the text colour.
         const syncColors = () => {
@@ -159,6 +169,7 @@ export async function mountLogoMotion(host, { variant, src, buffer, wasmUrl, run
         // black), before the intro; a shorter wait would uncover the splash.
         const fallback = setTimeout(takeOver, 8000);
 
+        signal?.removeEventListener("abort", giveUp);
         resolve({
           pulse: () => data.trigger("pulse")?.trigger(),
           intro: () => data.trigger("intro")?.trigger(),

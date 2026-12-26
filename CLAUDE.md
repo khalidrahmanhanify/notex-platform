@@ -149,6 +149,38 @@ scripts/
     switch opens the new theme as a circle from the button
     (`document.startViewTransition`, class `theme-reveal`). A page that takes
     over 150 ms to load shows `.page-progress` along the top.
+  - **Logo motion** (2026-12-26). The logo is a finished Rive animation,
+    `packages/design-tokens/notex-logo.riv`, made in a project of its own
+    (`D:\Kardan University\notex-platform-logo-animation`; its `prompt.md` is
+    the file's contract). Don't redraw or re-time it here: to change it,
+    export again there and replace the `.riv`. `logo-motion.js` beside it is
+    the one helper both apps use: it lays a canvas over the still SVG, which
+    never leaves the markup (first paint, no JavaScript, reduced motion, Data
+    Saver, and the fallback).
+    - **The splash:** the file was exported from a free Rive workspace, so it
+      opens with Rive's splash screen, about 2.3 s of black, then builds the
+      logo (0.8 to 1.1 s). Don't hide or crop it; it goes when the file is
+      exported from a paid workspace. The website doesn't show it, because the
+      canvas stays unseen until the file says it is built (`introDone`, at
+      about 3.3 s). The timer behind that is 8 s: at 1.6 s it uncovered the
+      black box in the header (`tests/logo-motion.test.ts`).
+    - **Website:** the header only (`<Logo animated />`, script in
+      `Logo.astro`). Loaded when the page is idle; the home link has
+      `transition:persist="site-logo"`, so it starts once per full page load.
+      Hover and press are the file's own; keyboard focus counts as hover; a
+      slow page (`data-page-progress`) makes it `busy`, then one pulse; it
+      takes its colours again when the theme changes. The player (Rive's
+      `canvas-lite`, about 1.1 MB with its wasm) is never in the offline
+      list's `shell` (`LOGO_PLAYER` in `offline-list.ts`): the worker saves it
+      when it is first used.
+    - **Studio:** Welcome and the sidebar, `motion={{ intro: true }}`, so the
+      logo builds itself (and the splash shows). `busy` while publishing, one
+      pulse when `lastPublished` changes, none on failure (`setLogoWorking`,
+      `pulseLogo` in `icons.tsx`). The built app's security policy allows
+      `'wasm-unsafe-eval'` for the player; it loads from `file://` as it is.
+    - **Idle:** left alone it does something small about every 5 s, by
+      itself. `idle: false` (one word, in `Logo.astro` or `icons.tsx`) makes
+      it still.
 - **"On this page" rail** (2026-12-12 fix): the inked part of the rail and the
   marker are animated by **one** set of keyframes with the same timing in
   `drawMarker` (`[note].astro`); the ink ends exactly at the marker's top at

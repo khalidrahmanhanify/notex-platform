@@ -109,7 +109,8 @@ function contentSecurityPolicy(): Plugin {
         attrs: {
           "http-equiv": "Content-Security-Policy",
           content:
-            "default-src 'self'; img-src 'self' notex: data: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
+            // 'wasm-unsafe-eval': only for compiling the animated logo's player (WebAssembly).
+            "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' notex: data: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
         },
       },
     ],

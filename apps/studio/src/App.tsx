@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, isDesktop, type Overview, type PublishStatus, type Semester, type Subject } from "./api.ts";
-import { Line, Logo, StudioWordmark, SubjectIcon } from "./icons.tsx";
+import { Line, Logo, pulseLogo, setLogoWorking, StudioWordmark, SubjectIcon } from "./icons.tsx";
 import { NoteEditor, Notes } from "./notes.tsx";
 import { ColourPicker, CoverPicker, IconPicker } from "./pickers.tsx";
 
@@ -215,7 +215,7 @@ export function App() {
     <div className="grid h-full grid-cols-[232px_minmax(0,1fr)]">
       <aside className="flex min-h-0 flex-col border-r border-line bg-surface">
         <div className="flex items-center px-4 pt-5 pb-4 text-fg">
-          <StudioWordmark height={40} />
+          <StudioWordmark height={40} motion={{ intro: true }} />
         </div>
 
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Sections">
@@ -378,6 +378,21 @@ function PublishPanel() {
     };
   }, []);
 
+  // The app's name in the sidebar shows it too: busy while publishing, one
+  // pulse when it lands. `lastPublished` changes only when a publish
+  // succeeds, so a quick one between two looks still counts, and a failed
+  // one never does.
+  const phase = status?.phase;
+  const landed = status?.lastPublished;
+  const seen = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => setLogoWorking(phase === "publishing"), [phase]);
+  useEffect(() => {
+    if (landed === undefined) return;
+    if (seen.current !== undefined && landed && landed !== seen.current) pulseLogo();
+    seen.current = landed;
+  }, [landed]);
+
   if (!status) return null;
 
   const changes = `${status.pending} change${status.pending === 1 ? "" : "s"}`;
@@ -477,7 +492,7 @@ function Welcome({ onChoose, toast }: { onChoose(): void; toast: { text: string;
     <div className="grid h-full place-items-center p-8">
       <div className="max-w-md text-center">
         <div className="mb-5 flex justify-center">
-          <Logo size={72} />
+          <Logo size={72} motion={{ intro: true }} />
         </div>
         <h1 className="page-title">Choose your library</h1>
         <p className="mt-3 text-fg-2">

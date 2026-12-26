@@ -57,6 +57,8 @@ export interface MountOptions {
   intro?: boolean;
   /** False: no idle moments. */
   idle?: boolean;
+  /** Aborted while the logo is still loading: the still logo is put back at once. */
+  signal?: AbortSignal;
 }
 
 /** Lays the animated logo over the still <svg> inside `host`; null if it couldn't start (the still logo stays). */
