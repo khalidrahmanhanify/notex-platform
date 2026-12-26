@@ -129,7 +129,7 @@ test("a page being renewed waits for the site's answer, however slow, and is sav
   const phone = startWorker(site());
   await phone.install();
   await phone.get(`${NOTE}/`);
-  phone.site[`${NOTE}/`] = { body: "<h1>Lecture 1, corrected</h1>", delay: 3700 };
+  phone.site[`${NOTE}/`] = { body: "<h1>Lecture 1, corrected</h1>", delay: 450 };
 
   assert.equal((await phone.get(`${NOTE}/`, { save: "renew" }))?.text, "<h1>Lecture 1, corrected</h1>");
   phone.online = false;
@@ -165,4 +165,73 @@ test("a file that can't be stored says so", async () => {
 
   assert.equal((await phone.get(PDF, { save: "semester" }))?.ok, false);
   assert.equal((await phone.get(PDF))?.text, "slides");
+});
+
+/* ---------- Files that changed ---------- */
+
+const withPdf = (body: string) => site({ "/offline.json": list({ files: { [PDF]: fileEntry(body) } }), [PDF]: { body } });
+
+test("a file that changed on the site is fetched anew, not taken from the browser's own cache", async () => {
+  const phone = startWorker(withPdf("old slides"));
+  await phone.install();
+  await phone.get(PDF);
+  phone.site = withPdf("new slides");
+
+  assert.deepEqual((await phone.ask("sync")).stale, [PDF]);
+  assert.equal((await phone.get(PDF))?.text, "new slides");
+  phone.online = false;
+  assert.equal((await phone.get(PDF))?.text, "new slides");
+});
+
+test("a file is recorded as what was really saved, so an outdated one is found at the next check", async () => {
+  const phone = startWorker(withPdf("new slides"));
+  await phone.install();
+  // The site still answers with yesterday's file.
+  phone.site[PDF] = { body: "old slides" };
+  await phone.get(PDF);
+  phone.site[PDF] = { body: "new slides" };
+
+  assert.deepEqual((await phone.ask("sync")).stale, [PDF]);
+});
+
+test("part of a file is never saved as the whole", async () => {
+  const phone = startWorker(site({ [PDF]: { body: "sli", status: 206 } }));
+  await phone.install();
+
+  assert.equal((await phone.get(PDF))?.text, "sli");
+  assert.deepEqual((await phone.ask("saved")).files, []);
+});
+
+test("offline, a file only the browser's own cache still has is given from there", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  phone.browserCache.set(PDF, new TextEncoder().encode("slides"));
+  phone.online = false;
+
+  assert.equal((await phone.get(PDF))?.text, "slides");
+});
+
+/* ---------- What it says is saved ---------- */
+
+test("after a new version drops the saved pages, they no longer count as saved, and are fetched again", async () => {
+  const pages = { "/": pageEntry("1"), "/offline/": pageEntry("2"), [`${NOTE}/`]: pageEntry("3") };
+  const phone = startWorker(site({ "/offline.json": list({ pages }) }));
+  await phone.install();
+  await phone.get(`${NOTE}/`);
+  assert.ok((await phone.ask("saved")).pages.includes(`${NOTE}/`));
+
+  phone.cache("pages").delete(`https://notex.test${NOTE}/`);
+
+  assert.ok(!(await phone.ask("saved")).pages.includes(`${NOTE}/`));
+  assert.deepEqual((await phone.ask("semester")).todo, [`${NOTE}/`]);
+  assert.deepEqual((await phone.ask("sync")).refresh, [`${NOTE}/`]);
+});
+
+test("a database that never answers doesn't keep a file from opening", { timeout: 10_000 }, async () => {
+  const phone = startWorker(withPdf("slides"));
+  phone.databaseHangs = true;
+
+  const { given } = await phone.dispatch("fetch", { request: phone.request(PDF) });
+
+  assert.equal(await given?.text(), "slides");
 });

@@ -35,10 +35,12 @@
   /**
    * After a new list arrives: what to delete (gone from the site, or saved
    * only for a semester that is no longer current), which pages to fetch
-   * again (changed, or saved before any list was known), and which files
+   * again (changed, saved before any list was known, or recorded but no
+   * longer among `keptPages`, the pages whose copy is there), and which files
    * are stale (changed; fetched again on Wi-Fi or when next opened).
    */
-  function planSync(list, saved) {
+  function planSync(list, saved, keptPages = saved.map((item) => item.url)) {
+    const kept = new Set(keptPages);
     const remove = [];
     const refresh = [];
     const stale = [];
@@ -48,12 +50,24 @@
 
       if (!entry || (item.reason === "semester" && entry.semester !== list.current)) {
         remove.push(item.url);
-      } else if (entry.hash !== item.hash) {
+      } else if (entry.hash !== item.hash || (item.kind === "page" && !kept.has(item.url))) {
         (item.kind === "page" ? refresh : stale).push(item.url);
       }
     }
 
     return { remove, refresh, stale };
+  }
+
+  /** The records whose copy is really there: a page's is in the page store, which a new version of the app empties; a file's is beside its record. */
+  function stillSaved(items, keptPages) {
+    const kept = new Set(keptPages);
+    return items.filter((item) => item.kind !== "page" || kept.has(item.url));
+  }
+
+  /** The fingerprint the build gives these bytes (scripts/build/offline-list.ts): the first 16 hex digits of their SHA-256. */
+  async function fingerprintOf(bytes) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   }
 
   /** Every /_astro/ address a page's HTML, or a style, names. */
@@ -140,5 +154,5 @@
     }
   }
 
-  scope.NotexCore = { pagePath, pageKey, isPage, pictureFamily, planSync, assetsToDelete, missingShell, semesterTodo, withoutRedirect, saveSafely };
+  scope.NotexCore = { pagePath, pageKey, isPage, pictureFamily, planSync, stillSaved, fingerprintOf, assetsToDelete, missingShell, semesterTodo, withoutRedirect, saveSafely };
 })(self);

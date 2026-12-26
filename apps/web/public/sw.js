@@ -17,7 +17,7 @@
  *
  * The list of everything (/offline.json, made by scripts/build/offline-list.ts)
  * says what each thing's fingerprint is. Each saved thing is recorded with
- * the fingerprint it had, why it was saved ("opened", or "semester": saved
+ * the fingerprint it had (a file's is worked out from the bytes saved), why it was saved ("opened", or "semester": saved
  * with the current semester) and its semester, so /__notex/sync can delete
  * what left the site, and report what changed.
  *
@@ -34,7 +34,8 @@
 
 importScripts("/sw-core.js");
 
-const { pagePath, pageKey, isPage, pictureFamily, planSync, assetsToDelete, missingShell, semesterTodo, withoutRedirect, saveSafely } = self.NotexCore;
+const { pagePath, pageKey, isPage, pictureFamily, planSync, stillSaved, fingerprintOf, assetsToDelete, missingShell, semesterTodo, withoutRedirect, saveSafely } =
+  self.NotexCore;
 
 const VERSION = "v2";
 const PAGES = `notex-pages-${VERSION}`;
@@ -71,7 +72,20 @@ function database() {
   return opening;
 }
 
-async function store(name, mode, work) {
+/** How long the database may take to read or write before it counts as not answering (Safari's sometimes never does). */
+const READING = 5000;
+const WRITING = 60000;
+
+function store(name, mode, work) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("The database doesn't answer")), mode === "readonly" ? READING : WRITING);
+  });
+
+  return Promise.race([reach(name, mode, work), late]).finally(() => clearTimeout(timer));
+}
+
+async function reach(name, mode, work) {
   const db = await database();
 
   return new Promise((resolve, reject) => {
@@ -124,8 +138,12 @@ const notSaved = (status) => new Response("Not saved", { status, headers: { "Con
 /** A prefetch (a link pointed at) is not an opening: it isn't saved. */
 const isPrefetch = (request) => /prefetch/i.test(request.headers.get("Sec-Purpose") ?? request.headers.get("Purpose") ?? "");
 
-/** Records a saved page or file with its fingerprint from the list. "opened" is never undone by "semester"; "renew" keeps what it was. */
-async function remember(url, kind, reason, list) {
+/**
+ * Records a saved page with its fingerprint from the list, or a saved file
+ * with the fingerprint of its bytes (`hash`; without one, the file is as it
+ * was). "opened" is never undone by "semester"; "renew" keeps what it was.
+ */
+async function remember(url, kind, reason, { list, hash } = {}) {
   const known = list ?? (await storedList().catch(() => null));
   const entry = known ? (kind === "page" ? known.pages[url] : known.files[url]) : null;
   const before = await getItem(url);
@@ -134,7 +152,7 @@ async function remember(url, kind, reason, list) {
     putItem({
       url,
       kind,
-      hash: entry?.hash ?? null,
+      hash: (kind === "page" ? entry?.hash : (hash ?? before?.hash)) ?? null,
       reason: reason === "renew" ? (before?.reason ?? "opened") : before?.reason === "opened" || reason === "opened" ? "opened" : "semester",
       semester: entry?.semester ?? semesterOf(url),
       savedAt: Date.now(),
@@ -218,7 +236,7 @@ async function saveShell(paths, list) {
 
         if (isPage(path)) {
           if (await saveSafely(() => pages.put(pageKey(new URL(path, self.location.origin).href), response))) {
-            await remember(path, "page", "opened", list);
+            await remember(path, "page", "opened", { list });
           }
         } else {
           await saveSafely(() => files.put(path, response));
@@ -276,8 +294,9 @@ const fileResponse = (data, type) =>
 async function keepFile(path, response, reason) {
   const data = await response.arrayBuffer();
   const type = response.headers.get("content-type") ?? "application/octet-stream";
+  const hash = await fingerprintOf(data);
 
-  return (await saveSafely(() => putBlob({ url: path, data, type }))) && remember(path, "file", reason);
+  return (await saveSafely(() => putBlob({ url: path, data, type }))) && remember(path, "file", reason, { hash });
 }
 
 async function file(request, event) {
@@ -291,8 +310,10 @@ async function file(request, event) {
   }
 
   try {
-    const response = await fetch(request);
-    if (!response.ok) return response;
+    // Checked with the site: the browser's own cache keeps files for a day (netlify.toml), changed or not.
+    const response = await fetch(request, { cache: "no-cache" });
+    // Only a whole file is saved: never a part of one (206).
+    if (response.status !== 200) return isSaving(request) ? notSaved(502) : response;
 
     if (isSaving(request)) return (await keepFile(path, response, reason)) ? new Response(null, { status: 204 }) : notSaved(507);
 
@@ -301,9 +322,9 @@ async function file(request, event) {
     return response;
   } catch {
     if (isSaving(request)) return notSaved(504);
-    // Offline: an outdated copy is better than none.
+    // Offline: an outdated copy is better than none, and the browser's own cache may still have one.
     if (record) return fileResponse(record.data, record.type);
-    return new Response("Needs a connection", { status: 504, headers: { "Content-Type": "text/plain" } });
+    return fetch(request, { cache: "force-cache" }).catch(() => new Response("Needs a connection", { status: 504, headers: { "Content-Type": "text/plain" } }));
   }
 }
 
@@ -334,7 +355,7 @@ async function refreshLater(request, event) {
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
 async function saved() {
-  const items = await allItems();
+  const items = stillSaved(await allItems(), await pathsIn(await caches.open(PAGES)));
   return {
     pages: items.filter((item) => item.kind === "page").map((item) => item.url),
     files: items.filter((item) => item.kind === "file").map((item) => item.url),
@@ -349,8 +370,8 @@ async function saved() {
 async function sync() {
   const list = await freshList();
   const items = await allItems();
-  const plan = planSync(list, items);
   const pages = await caches.open(PAGES);
+  const plan = planSync(list, items, await pathsIn(pages));
   const files = await caches.open(FILES);
   const removed = new Set(plan.remove);
 
@@ -391,7 +412,7 @@ async function semester() {
   const list = (await storedList().catch(() => null)) ?? (await freshList().catch(() => null));
   if (!list) return { semester: null, todo: [], todoBytes: 0, total: 0, saved: 0 };
 
-  const items = await allItems();
+  const items = stillSaved(await allItems(), await pathsIn(await caches.open(PAGES)));
   const have = [...items.filter((item) => !item.stale).map((item) => item.url), ...(await pathsIn(await caches.open(FILES)))];
 
   return { semester: list.current, ...semesterTodo(list, have) };

@@ -8,7 +8,7 @@
  * redirected; the browser follows a redirect given to it by itself; the page
  * store keeps the "redirected" mark, and refuses partial (206) answers; and
  * the browser's own cache keeps a file as long as the site says, unless asked
- * to check (`browserCache`).
+ * to check (`browserCache`). The worker's own waiting runs ten times faster.
  */
 
 import { readFileSync } from "node:fs";
@@ -205,7 +205,8 @@ export function startWorker(site: Record<string, Answer>) {
     Headers,
     URL,
     crypto: globalThis.crypto,
-    setTimeout,
+    // The worker's waiting passes ten times faster than it would on a phone.
+    setTimeout: (work: () => void, wait: number) => setTimeout(work, wait / 10),
     clearTimeout,
     console,
   };

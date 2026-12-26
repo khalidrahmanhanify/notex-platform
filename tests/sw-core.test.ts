@@ -13,11 +13,12 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { fingerprint } from "../scripts/build/offline-list.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const code = readFileSync(path.join(ROOT, "apps", "web", "public", "sw-core.js"), "utf8");
 const scope: { NotexCore?: any } = {};
-vm.runInNewContext(code, { self: scope, URL });
+vm.runInNewContext(code, { self: scope, URL, crypto });
 const core = scope.NotexCore;
 
 /** Values made inside that context, as ordinary values (for strict comparisons). */
@@ -73,6 +74,21 @@ test("what left the site is removed, what changed is refreshed or marked stale",
   assert.deepEqual(plan.remove, ["/gone/"]);
   assert.deepEqual(plan.refresh, ["/b/", "/c/"]);
   assert.deepEqual(plan.stale, ["/materials/semester-4/x.pdf"]);
+});
+
+test("a page recorded as saved whose copy is gone is fetched again", () => {
+  const current = list({ pages: { "/a/": pageEntry("1"), "/b/": pageEntry("2") }, files: { "/materials/semester-4/x.pdf": fileEntry("9") } });
+  const items = [item("/a/", "page", "1"), item("/b/", "page", "2"), item("/gone/", "page", "3"), item("/materials/semester-4/x.pdf", "file", "9")];
+
+  const plan = plain(core.planSync(current, items, ["/b/"]));
+
+  assert.deepEqual(plan, { remove: ["/gone/"], refresh: ["/a/"], stale: [] });
+});
+
+test("a page counts as saved only while its copy is there; a file's copy sits beside its record", () => {
+  const items = [item("/a/", "page", "1"), item("/b/", "page", "2"), item("/materials/semester-4/x.pdf", "file", "9")];
+
+  assert.deepEqual(plain(core.stillSaved(items, ["/b/"])).map((kept: { url: string }) => kept.url), ["/b/", "/materials/semester-4/x.pdf"]);
 });
 
 test("what was saved only for a semester that is no longer current is removed, what was opened stays", () => {
@@ -161,6 +177,12 @@ test("a page counts as saved only once every picture it shows is, at any width",
 
   assert.deepEqual(plain(core.semesterTodo(current, [page, "/_astro/a.X_2.webp"]).todo), [page]);
   assert.deepEqual(plain(core.semesterTodo(current, [page, "/_astro/a.X_2.webp", "/_astro/b.Y_1.webp"]).todo), []);
+});
+
+test("a file's fingerprint is the one the build writes in the list", async () => {
+  const bytes = new TextEncoder().encode("week 1 slides");
+
+  assert.equal(await core.fingerprintOf(bytes.buffer), fingerprint(bytes));
 });
 
 test("a store that fails reports false instead of throwing", async () => {
