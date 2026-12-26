@@ -32,7 +32,7 @@
 
 importScripts("/sw-core.js");
 
-const { pagePath, pageKey, isPage, pictureFamily, planSync, assetsToDelete, semesterTodo, saveSafely } = self.NotexCore;
+const { pagePath, pageKey, isPage, pictureFamily, planSync, assetsToDelete, semesterTodo, withoutRedirect, saveSafely } = self.NotexCore;
 
 const VERSION = "v2";
 const PAGES = `notex-pages-${VERSION}`;
@@ -148,7 +148,7 @@ async function page(request, event) {
     if (save && response.ok && response.type === "basic" && (response.headers.get("content-type") ?? "").includes("text/html")) {
       const copy = response.clone();
       event.waitUntil(
-        saveSafely(() => cache.put(key, copy)).then((saved) => (saved ? remember(path, "page", reasonOf(request)) : false)),
+        saveSafely(async () => cache.put(key, await withoutRedirect(copy))).then((saved) => (saved ? remember(path, "page", reasonOf(request)) : false)),
       );
     }
     return response;
@@ -157,7 +157,8 @@ async function page(request, event) {
   // Keep the fresh copy coming even if a saved one is shown first.
   event.waitUntil(fromNetwork.catch(() => {}));
 
-  const kept = await cache.match(key);
+  // (Copies saved before 2026-12-26 may still be marked redirected.)
+  const kept = await withoutRedirect(await cache.match(key));
 
   if (!kept) {
     try {
@@ -171,8 +172,8 @@ async function page(request, event) {
 
   try {
     const first = await Promise.race([fromNetwork, slow]);
-    // A server error is worse than yesterday's page.
-    return first.ok || first === kept ? first : kept;
+    // A server error is worse than yesterday's page; a redirect is an answer (the browser follows it, and asks here again).
+    return first.ok || first.type === "opaqueredirect" || first === kept ? first : kept;
   } catch {
     return kept;
   }

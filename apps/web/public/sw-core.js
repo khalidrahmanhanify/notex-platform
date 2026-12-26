@@ -101,6 +101,18 @@
     };
   }
 
+  /**
+   * The same answer without the mark that it came through a redirect. The
+   * browser refuses to open a page with a redirected answer, and a note's
+   * address without its last "/" is one on Netlify.
+   */
+  async function withoutRedirect(response) {
+    if (!response?.redirected) return response;
+
+    const { status, statusText, headers } = response;
+    return new Response(await response.blob(), { status, statusText, headers });
+  }
+
   /** Runs a write; a full phone or a refused write is reported, never thrown. */
   async function saveSafely(store) {
     try {
@@ -111,5 +123,5 @@
     }
   }
 
-  scope.NotexCore = { pagePath, pageKey, isPage, pictureFamily, planSync, assetsNamedIn, assetsToDelete, semesterTodo, saveSafely };
+  scope.NotexCore = { pagePath, pageKey, isPage, pictureFamily, planSync, assetsNamedIn, assetsToDelete, semesterTodo, withoutRedirect, saveSafely };
 })(self);

@@ -1,0 +1,73 @@
+/**
+ * The offline app's service worker (apps/web/public/sw.js) at work, on a
+ * pretend phone (tests/helpers/worker.ts): what it saves, what it answers
+ * with and without a connection, and what it renews after the site changes.
+ *
+ *   pnpm test
+ */
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fingerprint } from "../scripts/build/offline-list.ts";
+import { startWorker, type Answer } from "./helpers/worker.ts";
+
+const NOTE = "/semesters/semester-4/os/lecture-1";
+const PDF = "/materials/semester-4/os/week-1.pdf";
+
+/** The site's offline.json, with only what a test needs. */
+const list = (parts: Record<string, unknown> = {}): Answer => ({
+  body: JSON.stringify({ version: "v", current: "semester-4", shell: ["/", "/offline/"], extras: [], assets: [], pages: {}, files: {}, ...parts }),
+});
+const pageEntry = (hash: string, pictures: string[][] = []) => ({ hash, bytes: 100, semester: "semester-4", pictures, pdf: null });
+const fileEntry = (body: string) => ({ hash: fingerprint(body), bytes: body.length, semester: "semester-4", kind: "material", main: true });
+
+/** A site as Netlify serves it: a note's address without its last slash is a redirect. */
+const site = (more: Record<string, Answer> = {}): Record<string, Answer> => ({
+  "/": "<h1>Home</h1>",
+  "/offline/": "<h1>Offline</h1>",
+  "/offline.json": list(),
+  [NOTE]: { redirectTo: `${NOTE}/` },
+  [`${NOTE}/`]: "<h1>Lecture 1</h1>",
+  ...more,
+});
+
+/* ---------- Pages reached through a redirect ---------- */
+
+test("a note opened from a link without its last slash opens again offline", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+
+  // The site's router follows the redirect and hands the worker a redirected page.
+  assert.equal((await phone.get(NOTE))?.text, "<h1>Lecture 1</h1>");
+  phone.online = false;
+
+  assert.deepEqual(await phone.open(`${NOTE}/`), { at: `${NOTE}/`, text: "<h1>Lecture 1</h1>" });
+  assert.deepEqual(await phone.open(NOTE), { at: NOTE, text: "<h1>Lecture 1</h1>" });
+});
+
+test("a copy saved as redirected by an earlier version of the app opens too", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  await phone.get(NOTE);
+  for (const kept of phone.cache("pages").values()) kept.redirected = true;
+  phone.online = false;
+
+  assert.deepEqual(await phone.open(`${NOTE}/`), { at: `${NOTE}/`, text: "<h1>Lecture 1</h1>" });
+});
+
+test("online, a link without its last slash goes where the site sends it, even when a copy is saved", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  await phone.get(NOTE);
+
+  assert.deepEqual(await phone.open(NOTE), { at: `${NOTE}/`, text: "<h1>Lecture 1</h1>" });
+});
+
+test("a server error shows the saved copy instead", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  await phone.get(`${NOTE}/`);
+  phone.site[`${NOTE}/`] = { body: "broken", status: 500 };
+
+  assert.deepEqual(await phone.open(`${NOTE}/`), { at: `${NOTE}/`, text: "<h1>Lecture 1</h1>" });
+});
