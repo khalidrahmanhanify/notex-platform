@@ -33,6 +33,7 @@ import {
   storageUsed,
 } from "@notex/content-engine";
 import { isSlug, lectureSlug, slugify } from "@notex/content-schema";
+import { makeSearch } from "./search.ts";
 
 /** An error whose message is meant for the person using the app. */
 export class Problem extends Error {}
@@ -787,11 +788,29 @@ export function documentFile(root: string, relative: string) {
 }
 
 /* =========================================================
+   Searching (see search.ts)
+   ========================================================= */
+
+let ready: { root: string; at: number; find: ReturnType<typeof makeSearch> } | null = null;
+
+/** Looks through the whole library. It is read again after a change, and once a minute in case a file was changed outside Studio. */
+export function search(root: string, query: string) {
+  check(typeof query === "string", "Type something to search for.");
+
+  if (!ready || ready.root !== root || Date.now() - ready.at > 60_000) {
+    ready = { root, at: Date.now(), find: makeSearch(loadLibrary(root)) };
+  }
+
+  return ready.find(query.slice(0, 200));
+}
+
+/* =========================================================
    One door in: what the screens are allowed to ask for
    ========================================================= */
 
 const METHODS = {
   overview,
+  search,
   saveSemester,
   deleteSemester,
   saveSubject,
@@ -833,6 +852,8 @@ export const CHANGING_METHODS = new Set<string>([
 export function handle(root: string, method: string, args: unknown[]) {
   check(Object.hasOwn(METHODS, method), "That isn't something Studio can do.");
   check(Array.isArray(args), "That request is malformed.");
+
+  if (CHANGING_METHODS.has(method)) ready = null;
 
   return (METHODS[method as Method] as (root: string, ...rest: never[]) => unknown)(
     root,

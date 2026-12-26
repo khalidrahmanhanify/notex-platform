@@ -60,14 +60,16 @@ const facts = [
             return (
               <li>
                 <a href={subjectHref(subject)} class="card flex h-full flex-col overflow-hidden">
-                  <div class="aspect-[5/2] border-b border-line bg-surface-2">
+                  {/* One shape for every cover, whatever the picture's own: it lies over the
+                      box, or a tall one would push the box (and its row of cards) open. */}
+                  <div class="relative aspect-[2/1] border-b border-line bg-surface-2">
                     <Image
                       src={subject.cover}
                       alt=""
                       width={520}
                       format="avif"
                       loading={index < 6 ? "eager" : "lazy"}
-                      class="size-full object-cover"
+                      class="absolute inset-0 size-full object-cover"
                     />
                   </div>
                   <div class="flex flex-1 flex-col gap-1 p-4">

@@ -5,6 +5,8 @@ import { api, toBase64, type Overview, type Subject } from "./api.ts";
 import { SubjectFiles, SubjectVideos } from "./content.tsx";
 import { RichEditor, type RichEditorHandle } from "./editor/RichEditor.tsx";
 import { prettyDay } from "./dates.ts";
+import { places } from "./fold.ts";
+import { clearFound, showFound, type Find } from "./found.ts";
 import { Line } from "./icons.tsx";
 import { ask, Choose, DateField, Field, Hint, NumberBox, Scroll } from "./ui.tsx";
 
@@ -43,9 +45,14 @@ const NOTE_STATUS = [
    A subject's notes
    ========================================================= */
 
+export type Tab = "notes" | "files" | "videos";
+
 export function Notes({
   library,
   subjectId,
+  tab,
+  onTab,
+  pointed,
   onSubject,
   onOpen,
   reload,
@@ -53,12 +60,25 @@ export function Notes({
 }: {
   library: Overview;
   subjectId: string;
+  tab: Tab;
+  onTab(tab: Tab): void;
+  /** A file or video a search found: its row is brought into view and lit for a moment. */
+  pointed: { id: string } | null;
   onSubject(id: string): void;
   onOpen(noteId: string | "new"): void;
   reload(): Promise<void>;
   say(text: string, bad?: boolean): void;
 }) {
-  const [tab, setTab] = useState<"notes" | "files" | "videos">("notes");
+  useEffect(() => {
+    const row = pointed && document.getElementById(`row-${pointed.id}`);
+    if (!row) return;
+
+    row.scrollIntoView({ block: "center" });
+    row.classList.add("is-found");
+    const timer = setTimeout(() => row.classList.remove("is-found"), 2400);
+    return () => clearTimeout(timer);
+  }, [pointed]);
+
   const subject = library.subjects.find((item) => item.id === subjectId) ?? library.subjects[0];
 
   if (!subject) {
@@ -112,7 +132,7 @@ export function Notes({
             ["videos", "Videos", subject.videos.length],
           ] as const
         ).map(([key, label, count]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => onTab(key)}>
             {label}
             <span className="count">{count}</span>
           </button>
@@ -257,6 +277,7 @@ export function NoteEditor({
   say,
   onClose,
   onDirty,
+  find,
 }: {
   library: Overview;
   subject: Subject;
@@ -266,6 +287,8 @@ export function NoteEditor({
   onClose(): void;
   /** Tells the app whether leaving now would lose something. */
   onDirty(dirty: boolean): void;
+  /** What a search found in this note: it opens there. A new object each time, so searching again goes there again. */
+  find: Find | null;
 }) {
   const creating = noteId === "new";
   const key = draftKey(subject.id, noteId);
@@ -338,6 +361,40 @@ export function NoteEditor({
     // Once, when the editor opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* ---------- Opening at what a search found ---------- */
+
+  const page = useRef<HTMLDivElement>(null);
+  const loaded = Boolean(form);
+
+  useEffect(() => {
+    if (!find || !loaded) return;
+
+    if (mode === "markdown") {
+      const text = area.current;
+      const from = text ? places(text.value.toLowerCase(), find.text.toLowerCase())[find.nth] : undefined;
+      if (!text || from === undefined) return;
+
+      text.focus();
+      text.setSelectionRange(from, from + find.text.length);
+      text.scrollTop = (from / text.value.length) * text.scrollHeight - text.clientHeight / 2;
+      return;
+    }
+
+    // The editor draws the note just after it opens.
+    let tries = 0;
+    const timer = setInterval(() => {
+      const note = page.current?.querySelector<HTMLElement>(".ProseMirror");
+      if ((note?.textContent && showFound(note, find)) || ++tries > 20) clearInterval(timer);
+    }, 60);
+
+    return () => {
+      clearInterval(timer);
+      clearFound();
+    };
+    // Not when the view is switched: only when it opens, or something else is searched for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [find, loaded]);
 
   /* ---------- Keeping what's typed ---------- */
 
@@ -634,7 +691,7 @@ export function NoteEditor({
 
       {mode === "rich" ? (
         <Scroll className="flex-1 bg-surface">
-          <div className="mx-auto max-w-[760px] px-8 pt-10">
+          <div ref={page} className="mx-auto max-w-[760px] px-8 pt-10">
             <textarea
               className="page-title mb-6 block w-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-fg-3"
               rows={1}

@@ -250,6 +250,17 @@ Pick a subject from the list, then a tab:
   - Paste a YouTube link and a title, press **Add video**.
   - Rename, reorder and remove the same way.
 
+**Search** (`Ctrl+K`, or the box under the logo)
+
+- Type any word. It looks through every note's text and title, subjects
+  (teacher, room and day too), semesters, slides and files by their titles,
+  and videos. Half a word is enough, and a small spelling mistake still finds
+  it.
+- Add words to narrow it down: `course policy web`.
+- The arrow keys and `Enter` open a result, or press it. A note opens at the
+  place that was found, marked.
+- What is written inside PDF and PowerPoint files is not searched.
+
 **Safety**
 
 - Nothing is erased. Whatever you delete is moved to `.notex/trash` inside this

@@ -20,6 +20,7 @@ const PATHS = {
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3",
   upload: "M12 16V5M7 9l5-5 5 5M5 20h14",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.5-3.5",
+  play: "M8 5.5v13l10.5-6.5L8 5.5z",
   folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z",
   warning: "M12 4l9 16H3L12 4zM12 10v4M12 17.5v.5",
   check: "M5 12.5l4.5 4.5L19 7.5",

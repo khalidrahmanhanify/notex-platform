@@ -646,3 +646,183 @@
     transform: translate(var(--from));
   }
 }
+
+/* ---------- Searching everything (Search.tsx), and showing what was found (found.ts) ---------- */
+
+@layer components {
+  .search-open {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 10px;
+    margin: 0 12px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    padding: 0 8px 0 10px;
+    color: var(--fg-3);
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .search-open:hover {
+    border-color: var(--line-strong);
+    color: var(--fg-2);
+  }
+
+  .search-open .line-icon,
+  .search-head .line-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .search-open kbd,
+  .search-close {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface-2);
+    padding: 1px 6px;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    font-weight: 500;
+  }
+
+  /* Near the top, so the box stays put while the list under it grows. */
+  .stage.is-search {
+    place-items: start center;
+    padding-top: 9vh;
+  }
+
+  .stage.is-search .sheet {
+    max-height: min(76vh, 720px);
+  }
+
+  .search-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--line);
+    padding: 0 12px 0 18px;
+    color: var(--fg-3);
+  }
+
+  .search-input {
+    height: 56px;
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    color: var(--fg);
+    font-size: 1rem;
+    outline: none;
+  }
+
+  .search-input::placeholder {
+    color: var(--fg-3);
+  }
+
+  .search-close {
+    cursor: pointer;
+  }
+
+  .search-say {
+    flex: none;
+    padding: 14px 18px;
+    color: var(--fg-3);
+    font-size: 0.8125rem;
+  }
+
+  .search-say:empty {
+    padding: 4px;
+  }
+
+  .found-group {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 10px 10px 4px;
+    color: var(--fg-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .found {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    outline: none;
+    scroll-margin: 40px;
+  }
+
+  .found[data-highlighted] {
+    background: var(--surface-2);
+  }
+
+  .found > .lecture,
+  .found > .file-kind,
+  .found > .found-icon {
+    width: 76px;
+    flex: none;
+    margin-top: 2px;
+  }
+
+  .found > .file-kind {
+    width: 48px;
+    height: 24px;
+    margin-inline-end: 28px;
+  }
+
+  .found-icon {
+    display: grid;
+    height: 20px;
+    justify-content: start;
+    color: var(--fg-3);
+  }
+
+  .found-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .found-text {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 2px;
+    color: var(--fg-2);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .found mark {
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--primary) 24%, transparent);
+    color: inherit;
+  }
+
+  .row.is-found {
+    animation: row-found 2.4s var(--ease-out);
+  }
+}
+
+@keyframes row-found {
+  0%,
+  40% {
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+}
+
+::highlight(found) {
+  background-color: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+::highlight(found-here) {
+  background-color: var(--primary);
+  color: var(--on-primary);
+}

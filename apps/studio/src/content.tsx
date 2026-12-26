@@ -125,7 +125,7 @@ export function SubjectFiles({ library, subject, reload, say }: Props) {
       ) : (
         <ul className="rows">
           {files.map((file, at) => (
-            <li key={file.id} className="row">
+            <li key={file.id} id={`row-${file.id}`} className="row">
               <span className="file-kind">
                 {/\.([a-z0-9]+)$/i.exec(file.path)?.[1].toUpperCase() ?? "FILE"}
               </span>
@@ -244,7 +244,7 @@ export function SubjectVideos({ subject, reload, say }: Props) {
       ) : (
         <ul className="rows">
           {videos.map((video, at) => (
-            <li key={video.id} className="row">
+            <li key={video.id} id={`row-${video.id}`} className="row">
               {/* The picture comes from YouTube, so it needs the internet; the rest doesn't. */}
               <img src={`https://i.ytimg.com/vi/${video.youtubeId}/mqdefault.jpg`} alt="" loading="lazy" className="aspect-video w-24 flex-none rounded-md bg-surface-2 object-cover" />
               <span className="flex min-w-0 flex-1 flex-col gap-1">

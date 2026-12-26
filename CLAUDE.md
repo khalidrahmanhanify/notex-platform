@@ -412,6 +412,11 @@ scripts/
     (plain numbers); status words are `.badge` (hairline box, not a pill);
     "nothing here yet" boxes are `.empty`.
   - Spacing is on a 4px grid.
+- **Subject cards** (2026-12-26): every cover is shown at 2:1, lying over its
+  box (`absolute inset-0`). Inside the box in the ordinary way, a tall picture
+  pushed it open and made its whole row of cards tall. 2:1 because the
+  Semester 4 covers have words on them that a squarer shape cuts off; Studio's
+  cover picker shows the same shape.
 - **Subject tabs.** The open tab is kept in the address (`#notes`, `#files`,
   `#videos`). The panels' ids are `panel-<name>` on purpose: if a panel were
   called `files`, opening `…#files` would also scroll the page past its title.
@@ -459,6 +464,16 @@ scripts/
   last used (`settings.json`, sent by `rememberTheme`), and `public/theme.js`
   sets the theme before the first paint (no white flash in dark). Don't look
   for more in the bundle: parsing and running it is under 0.1 s.
+- **Search** (2026-12-26; `Ctrl+K`): `electron/services/search.ts` (tested:
+  `tests/search.test.ts`) indexes the whole library in memory with MiniSearch
+  (read again after a change, and once a minute), and adds what that lacks:
+  the exact text with its symbols, the middle of a word, the words around a
+  match. Every word must be there; the subject's and semester's names count
+  only to narrow a search. `src/fold.ts` is how text is compared (capitals,
+  accents, Dari/Arabic letter forms). `src/Search.tsx` is the window;
+  `src/found.ts` marks the place in the opened note with the browser's own
+  highlights, so the note isn't touched. The inside of PDF and PowerPoint
+  files isn't searched.
 - **One folder, on `main`.** The owner runs Studio on this folder, and Studio
   sends whatever branch the folder is on. On another branch it now says so and
   sends nothing (phase `elsewhere` in `publish.ts`); before, it said

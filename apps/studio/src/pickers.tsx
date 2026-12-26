@@ -222,9 +222,9 @@ export function CoverPicker({ value, covers, onChange, onImported, onError }: Co
             aria-label={cover}
             aria-pressed={cover === value}
             onClick={() => onChange(cover)}
-            className="aspect-[5/3] overflow-hidden rounded-lg border-2 border-transparent bg-surface-2 hover:border-line-strong aria-pressed:border-primary"
+            className="relative aspect-[2/1] overflow-hidden rounded-lg border-2 border-transparent bg-surface-2 hover:border-line-strong aria-pressed:border-primary"
           >
-            <img src={api.coverUrl(cover)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+            <img src={api.coverUrl(cover)} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
           </button>
         ))}
       </Scroll>

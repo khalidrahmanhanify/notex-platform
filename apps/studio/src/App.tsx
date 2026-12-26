@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, isDesktop, rememberTheme, type Overview, type PublishStatus, type Semester, type Subject } from "./api.ts";
+import { api, isDesktop, rememberTheme, type Hit, type Overview, type PublishStatus, type Semester, type Subject } from "./api.ts";
 import { Line, Logo, pulseLogo, setLogoWorking, StudioWordmark, SubjectIcon } from "./icons.tsx";
-import { LEAVE_NOTE, NoteEditor, Notes } from "./notes.tsx";
+import type { Find } from "./found.ts";
+import { LEAVE_NOTE, NoteEditor, Notes, type Tab } from "./notes.tsx";
 import { ColourPicker, CoverPicker, IconPicker } from "./pickers.tsx";
+import { Search } from "./Search.tsx";
 import { ask, Choose, Field, Hint, Hints, Modal, ModalActions, NumberBox, Questions, Scroll, Tick, Toggle } from "./ui.tsx";
 
 type Page = "dashboard" | "semesters" | "subjects" | "notes";
@@ -77,6 +79,11 @@ function Studio() {
   /** The subject whose notes are being looked at, and the note open in the editor. */
   const [notesSubject, setNotesSubject] = useState("");
   const [openNote, setOpenNote] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("notes");
+  const [searching, setSearching] = useState(false);
+  /** What the last search opened: a place in a note, or a file's or video's row. */
+  const [find, setFind] = useState<Find | null>(null);
+  const [pointed, setPointed] = useState<{ id: string } | null>(null);
   const unsavedNote = useRef(false);
   const setDirty = useCallback((dirty: boolean) => {
     unsavedNote.current = dirty;
@@ -87,6 +94,7 @@ function Studio() {
     if (openNote && unsavedNote.current && !(await ask(LEAVE_NOTE))) return;
 
     setOpenNote(null);
+    setTab("notes");
     setPageNow(next);
   };
   const [toast, setToast] = useState<{ text: string; bad: boolean } | null>(null);
@@ -131,6 +139,18 @@ function Studio() {
       if (current.path) reload();
     });
   }, [reload]);
+
+  // Ctrl+K searches, from anywhere but an open form or question.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return;
+      event.preventDefault();
+      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) setSearching(true);
+    };
+
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
 
   // An address like #note/<semester>/<subject>/<note id> opens straight into
   // that note: how the app is started on one for testing.
@@ -183,10 +203,32 @@ function Studio() {
     library.subjects.find((subject) => subject.semesterId === library.semesters.find((semester) => semester.status === "active")?.id) ??
     library.subjects[0];
 
-  const openSubjectNotes = (subjectId: string) => {
+  const openSubjectNotes = (subjectId: string, tab: Tab = "notes") => {
     setNotesSubject(subjectId);
     setOpenNote(null);
+    setTab(tab);
     setPageNow("notes");
+  };
+
+  /** Opens what was chosen in the search: the thing itself, at the place that was found. */
+  const openHit = async (hit: Hit) => {
+    setSearching(false);
+
+    const sameNote = hit.kind === "note" && hit.id === openNote;
+    if (openNote && !sameNote && unsavedNote.current && !(await ask(LEAVE_NOTE))) return;
+
+    if (hit.kind === "semester") {
+      setOpenNote(null);
+      setPageNow("semesters");
+      setEditing({ kind: "semester", semester: library.semesters.find((semester) => semester.id === hit.id) });
+    } else if (hit.kind === "note") {
+      openSubjectNotes(hit.subjectId);
+      setOpenNote(hit.id);
+      setFind(hit.find && { ...hit.find });
+    } else {
+      openSubjectNotes(hit.subjectId, hit.kind === "file" ? "files" : hit.kind === "video" ? "videos" : "notes");
+      setPointed(hit.kind === "subject" ? null : { id: hit.id });
+    }
   };
 
   return (
@@ -195,6 +237,12 @@ function Studio() {
         <div className="flex items-center px-4 pt-5 pb-4 text-fg">
           <StudioWordmark height={40} motion={{ intro: true }} />
         </div>
+
+        <button type="button" className="search-open" aria-keyshortcuts="Control+K" onClick={() => setSearching(true)}>
+          <Line name="search" />
+          <span className="flex-1 text-start">Search</span>
+          <kbd>Ctrl K</kbd>
+        </button>
 
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Sections">
           {nav.map((item) => (
@@ -247,6 +295,7 @@ function Studio() {
             reload={reload}
             say={say}
             onDirty={setDirty}
+            find={find}
             onClose={() => setOpenNote(null)}
           />
         ) : (
@@ -278,12 +327,27 @@ function Studio() {
             />
           )}
           {page === "notes" && (
-            <Notes library={library} subjectId={notesFor?.id ?? ""} onSubject={setNotesSubject} onOpen={setOpenNote} reload={reload} say={say} />
+            <Notes
+              library={library}
+              subjectId={notesFor?.id ?? ""}
+              tab={tab}
+              onTab={setTab}
+              pointed={pointed}
+              onSubject={setNotesSubject}
+              onOpen={(note) => {
+                setFind(null);
+                setOpenNote(note);
+              }}
+              reload={reload}
+              say={say}
+            />
           )}
           </div>
         </Scroll>
         )}
       </main>
+
+      <Search library={library} open={searching} onClose={() => setSearching(false)} onPick={openHit} />
 
       {editing?.kind === "semester" && (
         <SemesterEditor

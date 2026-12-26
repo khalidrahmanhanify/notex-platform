@@ -7,8 +7,9 @@
 
 import type { Overview } from "../electron/services/library.ts";
 import type { PublishStatus } from "../electron/services/publish.ts";
+import type { Found, Hit } from "../electron/services/search.ts";
 
-export type { Overview, PublishStatus };
+export type { Found, Hit, Overview, PublishStatus };
 export type Semester = Overview["semesters"][number];
 export type Subject = Overview["subjects"][number];
 
@@ -47,6 +48,7 @@ export const api = {
     desktop ? desktop.chooseWorkspace() : Promise.resolve({ chosen: false, valid: false, reason: "" }),
 
   overview: () => call<Overview>("overview"),
+  search: (query: string) => call<Found>("search", query),
   saveSemester: (input: unknown) => call<{ id: string }>("saveSemester", input),
   deleteSemester: (id: string) => call("deleteSemester", id),
   saveSubject: (input: unknown) => call<{ id: string }>("saveSubject", input),
