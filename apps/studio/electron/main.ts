@@ -63,6 +63,7 @@ function openWorkspace(folder: string) {
       ? null
       : new Publisher(folder, {
           auto: readSettings().autoPublish ?? true,
+          online: () => net.isOnline(),
           onAutoChange: (autoPublish) => writeSettings({ ...readSettings(), autoPublish }),
         });
   }

@@ -8,6 +8,11 @@
  * attachments and subject icons. Code, settings and anything else in the
  * folder are left exactly as they are, whatever state they are in.
  *
+ * Without internet, changes stay on this computer (they are the library's own
+ * files, saved as always) and nothing is sent by itself any more, not even
+ * when the internet is back: they go when the person presses Publish. After
+ * that, changes go out by themselves again.
+ *
  * Plain Node, no Electron, like the library service: the desktop app and the
  * development server use the same publisher.
  */
@@ -24,7 +29,7 @@ export type PublishPhase =
   | "unavailable" // can't publish from here (no Git, no repository, no GitHub link)
   | "elsewhere" // the folder is on a branch the website isn't built from
   | "idle" // nothing to send
-  | "pending" // changes not sent, and publishing automatically is off
+  | "pending" // changes not sent, waiting for the Publish button (automatic publishing is off, or they were made offline)
   | "waiting" // changes will be sent in a moment
   | "publishing" // sending now
   | "failed"; // the last attempt didn't work; it will be tried again
@@ -35,7 +40,7 @@ export interface PublishStatus {
   message: string;
   /** Whether changes are sent without asking. */
   auto: boolean;
-  /** Changed files not yet recorded, plus recorded changes not yet sent. */
+  /** Changed files that aren't on GitHub yet. */
   pending: number;
   /** When the last change reached GitHub (ISO time), if Studio sent it. */
   lastPublished: string | null;
@@ -131,6 +136,8 @@ export interface PublisherOptions {
   delayMs?: number;
   /** How long to wait before trying again after a failure. */
   retryMs?: number;
+  /** Whether this computer has a connection at all. */
+  online?: () => boolean;
   /** Told whenever publishing is turned on or off, to remember it. */
   onAutoChange?: (auto: boolean) => void;
 }
@@ -142,6 +149,10 @@ export class Publisher {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running: Promise<PublishStatus> | null = null;
   private again = false;
+  /** Changes made offline, or left from last time: nothing goes by itself until Publish is pressed. */
+  private held = false;
+  /** Something was changed in this Studio: what is waiting isn't (only) left over from last time. */
+  private changedSinceStart = false;
   private ready: Promise<void>;
   private readonly delayMs: number;
   private readonly retryMs: number;
@@ -160,10 +171,10 @@ export class Publisher {
       repository: null,
     };
 
-    // Anything left over from last time (an edit made while offline, say)
-    // goes out as soon as Studio opens.
-    this.ready = this.refresh().then(() => {
-      if (this.state.auto && this.state.pending > 0 && this.canPublish) this.schedule(1500);
+    // What is left over from last time was made offline (closing Studio
+    // sends what can be sent): it waits for the Publish button.
+    this.ready = this.refresh().then((status) => {
+      if (status.pending > 0 && !this.changedSinceStart) this.held = true;
     });
   }
 
@@ -224,6 +235,18 @@ export class Publisher {
   private async changes() {
     const output = await this.git(["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", ...LIBRARY_PATHS]);
     return parseStatus(output);
+  }
+
+  /** Library files in recorded changes that aren't on GitHub yet. */
+  private async unsentFiles() {
+    const output = await this.tryGit(["diff", "--name-only", "--no-renames", "-z", "@{u}...HEAD", "--", ...LIBRARY_PATHS]);
+    return output?.split("\0").filter(Boolean) ?? [];
+  }
+
+  /** How many changed files GitHub doesn't have, recorded or not: the same file changed twice counts once. */
+  private async countPending() {
+    const files = new Set([...(await this.changes()).map(([, file]) => file), ...(await this.unsentFiles())]);
+    return files.size || (await this.unsent());
   }
 
   /** Recorded changes not yet on GitHub (0 when it can't tell). */
@@ -298,13 +321,14 @@ export class Publisher {
     if (this.state.phase === "elsewhere") set({ phase: "checking", message: "" });
 
     try {
-      const pending = (await this.changes()).length + (await this.unsent());
+      const pending = await this.countPending();
       const busy = this.state.phase === "publishing" || this.state.phase === "waiting" || this.state.phase === "failed";
 
       set({ pending });
       // "waiting" is only ever set by schedule(), which also starts the timer.
       if (!busy || (this.state.phase === "failed" && pending === 0)) {
-        set({ phase: pending === 0 ? "idle" : "pending", message: "" });
+        // Why the last try didn't get through stays until the next one.
+        set({ phase: pending === 0 ? "idle" : "pending", message: pending > 0 && this.state.phase === "pending" ? this.state.message : "" });
       }
     } catch (error) {
       set({ phase: "failed", message: explain(error) });
@@ -316,7 +340,19 @@ export class Publisher {
   /* ----- What the app calls ----- */
 
   status(): PublishStatus {
-    return { ...this.state };
+    if (this.state.phase !== "pending" || this.state.message) return { ...this.state };
+
+    // Said as things are now: the connection comes and goes while Studio is open.
+    const message = !this.online
+      ? "No internet. They are saved on this computer: press Publish now when you're connected."
+      : this.held && this.state.auto
+        ? "They are saved on this computer. Press Publish now to put them on the website."
+        : "";
+    return { ...this.state, message };
+  }
+
+  private get online() {
+    return this.options.online?.() ?? true;
   }
 
   /** Whether changes are about to be sent (or are being sent) right now. */
@@ -329,12 +365,29 @@ export class Publisher {
     return this.state.phase !== "unavailable" && this.state.phase !== "elsewhere";
   }
 
-  /** Something in the library changed: send it soon, if publishing automatically. */
+  /** Something in the library changed: send it soon, if publishing automatically and nothing is waiting for the button. */
   changed() {
+    this.changedSinceStart = true;
+    // Noted now: by the time Git has answered, the connection may be another.
+    if (!this.online) this.held = true;
+
     void this.ready.then(async () => {
       await this.refresh();
-      if (this.state.auto && this.canPublish) this.schedule(this.delayMs);
+      if (!this.state.auto || !this.canPublish) return;
+
+      // While sending: right after, if that gets through (publishNow).
+      if (this.running) this.again = true;
+      else if (this.held) this.hold(this.state.phase === "pending" ? this.state.message : "");
+      else this.schedule(this.delayMs);
     });
+  }
+
+  /** Leaves the changes here until the person presses Publish. `why`: what the last try ran into. */
+  private hold(why = "") {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.held = true;
+    this.state = { ...this.state, phase: "pending", message: why };
   }
 
   setAuto(auto: boolean) {
@@ -347,7 +400,13 @@ export class Publisher {
       if (this.state.phase === "waiting") this.state = { ...this.state, phase: "pending" };
     }
 
-    if (auto) this.changed();
+    // Turning it on is asking for what is waiting to go.
+    if (auto) {
+      void this.ready.then(() => {
+        this.held = false;
+        this.changed();
+      });
+    }
     return this.status();
   }
 
@@ -361,8 +420,8 @@ export class Publisher {
     }, delay);
   }
 
-  /** Records and sends everything waiting now. */
-  publishNow(): Promise<PublishStatus> {
+  /** Records and sends everything waiting now. `asked`: the person pressed Publish, so it is tried whatever the connection looks like. */
+  publishNow(asked = false): Promise<PublishStatus> {
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -374,23 +433,28 @@ export class Publisher {
       return this.running;
     }
 
-    this.running = this.send().finally(() => {
+    this.running = this.send(asked).finally(() => {
       this.running = null;
 
       if (this.again) {
         this.again = false;
-        if (this.state.auto) this.schedule(1000);
+        if (this.state.auto && !this.held) this.schedule(1000);
       }
     });
 
     return this.running;
   }
 
-  private async send(): Promise<PublishStatus> {
+  private async send(asked: boolean): Promise<PublishStatus> {
     await this.ready;
     await this.refresh();
 
     if (!this.canPublish) return this.status();
+
+    if (!asked && !this.online) {
+      this.hold();
+      return this.status();
+    }
 
     this.state = { ...this.state, phase: "publishing", message: "" };
 
@@ -407,6 +471,7 @@ export class Publisher {
 
       if ((await this.unsent()) > 0) await this.push();
 
+      this.held = false;
       this.state = {
         ...this.state,
         phase: "idle",
@@ -419,7 +484,9 @@ export class Publisher {
     } catch (error) {
       this.state = { ...this.state, phase: "failed", message: explain(error) };
       await this.refresh();
-      if (this.state.auto) this.retryLater();
+
+      if (unreachable(error)) this.hold(this.online ? explain(error) : "");
+      else if (this.state.auto) this.retryLater();
     }
 
     return this.status();
@@ -486,9 +553,16 @@ export const PUBLISH_METHODS = new Set(["publishStatus", "publishNow", "setAutoP
 /** Runs one publishing request from the screens (see PUBLISH_METHODS). */
 export function handlePublish(publisher: Publisher, method: string, args: unknown[]) {
   if (method === "publishStatus") return args[0] === true ? publisher.refresh() : Promise.resolve(publisher.status());
-  if (method === "publishNow") return publisher.publishNow();
+  if (method === "publishNow") return publisher.publishNow(true);
   if (method === "setAutoPublish") return Promise.resolve(publisher.setAuto(args[0] === true));
   throw new Error(`Unknown publishing request: ${method}`);
+}
+
+/** Whether GitHub couldn't be reached at all (no internet), as opposed to refusing, or a connection dropped part-way. */
+function unreachable(error: unknown) {
+  if (!(error instanceof GitError) || error.message === "conflict") return false;
+  if (/authentication|error: 40[13]|RPC failed|hung up|408|unexpected disconnect|early EOF/i.test(error.output)) return false;
+  return /could not resolve|couldn't connect|failed to connect|timed out|unreachable|connection (refused|reset|was aborted)|no route to host/i.test(error.output);
 }
 
 /** Git's own words, turned into what the person using Studio needs to know. */
@@ -510,7 +584,7 @@ function explain(error: unknown): string {
   }
 
   if (/could not resolve host|unable to access|timed out|network|connection/i.test(output)) {
-    return "Couldn't reach GitHub (no internet?). Your changes are saved here and will be sent when it works again.";
+    return "Couldn't reach GitHub (no internet?). Your changes are saved on this computer: press Publish now when you're connected.";
   }
 
   if (/please tell me who you are|user\.email|user\.name/i.test(output)) {

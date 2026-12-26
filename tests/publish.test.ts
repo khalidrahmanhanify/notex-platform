@@ -166,3 +166,143 @@ test("on a branch the website isn't built from, nothing is sent and Studio says 
   assert.equal(after.phase, "idle", after.message);
   assert.equal(git(remote, "log", "-1", "--format=%s", "main"), "Add semester: semester-2");
 });
+
+/* ---------- Without internet ---------- */
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sent = (remote: string) => Number(git(remote, "rev-list", "--count", "main"));
+
+/** Waits until something is so (or ten seconds pass: Git can be slow to start on Windows). */
+async function until(what: () => boolean) {
+  for (const end = Date.now() + 10_000; !what() && Date.now() < end; ) await pause(25);
+}
+
+test("changes made without internet stay on this computer until Publish is pressed", async () => {
+  const { root, remote } = makeLibrary("offline");
+  let online = false;
+  const publisher = new Publisher(root, { auto: true, delayMs: 50, retryMs: 50, online: () => online });
+
+  write(root, "content/semesters/semester-2.json", "{}\n");
+  publisher.changed();
+  write(root, "content/semesters/semester-3.json", "{}\n");
+  publisher.changed();
+  await until(() => publisher.status().pending === 2);
+  await pause(300);
+
+  assert.equal(publisher.status().phase, "pending");
+  assert.equal(publisher.status().pending, 2);
+  assert.match(publisher.status().message, /No internet/);
+  assert.equal(publisher.busy, false, "closing Studio has nothing to wait for");
+  assert.equal(git(root, "rev-list", "--count", "HEAD"), "1", "nothing is even recorded yet");
+
+  // The internet is back: still nothing by itself, not even after another change.
+  online = true;
+  assert.match(publisher.status().message, /Press Publish now/);
+  write(root, "content/semesters/semester-4.json", "{}\n");
+  publisher.changed();
+  await until(() => publisher.status().pending === 3);
+  await pause(300);
+  assert.equal(sent(remote), 1);
+
+  const done = await publisher.publishNow(true);
+  assert.equal(done.phase, "idle", done.message);
+  assert.equal(git(remote, "log", "-1", "--format=%s", "main"), "Update library: 3 semesters added");
+
+  // From here on, changes go out by themselves again.
+  write(root, "content/semesters/semester-5.json", "{}\n");
+  publisher.changed();
+  await until(() => sent(remote) === 3);
+  assert.equal(git(remote, "log", "-1", "--format=%s", "main"), "Add semester: semester-5");
+});
+
+test("they still wait for Publish after Studio was closed and opened again", async () => {
+  const { root, remote } = makeLibrary("offline-reopened");
+  write(root, "content/semesters/semester-2.json", "{}\n");
+
+  const publisher = new Publisher(root, { auto: true, delayMs: 50, retryMs: 50, online: () => true });
+  await until(() => publisher.status().phase === "pending");
+  await pause(1800);
+
+  assert.equal(publisher.status().phase, "pending");
+  assert.match(publisher.status().message, /Press Publish now/);
+  assert.equal(sent(remote), 1);
+
+  assert.equal((await publisher.publishNow(true)).phase, "idle");
+  assert.equal(sent(remote), 2);
+});
+
+test("a computer that only seems connected: nothing is lost, and nothing is tried again by itself", async () => {
+  const { root, remote } = makeLibrary("offline-seems-connected");
+  const publisher = new Publisher(root, { auto: true, delayMs: 50, retryMs: 50, online: () => true });
+  git(root, "remote", "set-url", "origin", "https://github.invalid/owner/library.git");
+
+  write(root, "content/semesters/semester-2.json", "{}\n");
+  write(root, "content/semesters/semester-3.json", "{}\n");
+  publisher.changed();
+  await until(() => publisher.status().phase === "publishing");
+  await until(() => publisher.status().phase === "pending");
+
+  assert.equal(publisher.status().phase, "pending");
+  assert.match(publisher.status().message, /Couldn't reach GitHub/);
+  assert.equal(publisher.status().pending, 2, "still counted as two changes, though recorded as one");
+  await pause(300);
+  assert.equal(publisher.status().phase, "pending");
+
+  // Pressing Publish while it is still away says the same; once it's back, everything goes.
+  assert.match((await publisher.publishNow(true)).message, /Couldn't reach GitHub/);
+  git(root, "remote", "set-url", "origin", remote);
+  assert.equal((await publisher.publishNow(true)).phase, "idle");
+  assert.equal(git(remote, "log", "-1", "--format=%s", "main"), "Update library: 2 semesters added");
+});
+
+test("turning automatic publishing on sends what is waiting", async () => {
+  const { root, remote } = makeLibrary("offline-auto-on");
+  write(root, "content/semesters/semester-2.json", "{}\n");
+
+  const publisher = new Publisher(root, { auto: false, delayMs: 50, online: () => true });
+  await publisher.refresh();
+  assert.equal(publisher.status().phase, "pending");
+
+  publisher.setAuto(true);
+  await until(() => sent(remote) === 2);
+  assert.equal(sent(remote), 2);
+});
+
+test("the first try after the internet went away mid-wait keeps the changes here", async () => {
+  const { root, remote } = makeLibrary("offline-mid-wait");
+  let online = true;
+  const publisher = new Publisher(root, { auto: true, delayMs: 400, retryMs: 50, online: () => online });
+
+  write(root, "content/semesters/semester-2.json", "{}\n");
+  publisher.changed();
+  await until(() => publisher.status().phase === "waiting");
+  online = false;
+  await until(() => publisher.status().phase === "pending");
+  await pause(200);
+
+  assert.equal(publisher.status().phase, "pending");
+  assert.match(publisher.status().message, /No internet/);
+  assert.equal(git(root, "rev-list", "--count", "HEAD"), "1");
+  assert.equal(sent(remote), 1);
+});
+
+test("a change made while the waiting ones are being published goes out right after them", async () => {
+  const { root, remote } = makeLibrary("offline-during");
+  // A slow "GitHub": it takes a moment to accept what is sent.
+  writeFileSync(path.join(remote, "hooks", "pre-receive"), "#!/bin/sh\nsleep 2\n", { mode: 0o755 });
+  write(root, "content/semesters/semester-2.json", "{}\n");
+
+  const publisher = new Publisher(root, { auto: true, delayMs: 50, online: () => true });
+  await until(() => /Press Publish now/.test(publisher.status().message));
+
+  const publishing = publisher.publishNow(true);
+  await until(() => git(root, "rev-list", "--count", "HEAD") === "2");
+  write(root, "content/semesters/semester-3.json", "{}\n");
+  publisher.changed();
+  await pause(700);
+  assert.equal(publisher.status().phase, "publishing", "still says so while it is");
+
+  await publishing;
+  await until(() => sent(remote) === 3);
+  assert.equal(git(remote, "log", "-1", "--format=%s", "main"), "Add semester: semester-3");
+});

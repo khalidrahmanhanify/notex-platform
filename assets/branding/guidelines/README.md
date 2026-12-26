@@ -19,7 +19,7 @@ The approved violet/charcoal mark and wordmark were traced from the chosen logo 
 - PNGs have transparent backgrounds except social preview / full-bleed icons.
 
 ## Integration
-Copy the contents of web/ into apps/web/public/ in the NoteX platform repo, then add the tags in head.html to the shared head layout. Check existing PWA settings before replacing any manifest. Use desktop/notex.ico for Windows/Electron packaging. Social preview: social/og-light-1200x630.png.
+Copy the contents of web/ into apps/web/public/ in the NoteX platform repo, then add the tags in head.html to the shared head layout. Check existing PWA settings before replacing any manifest. Use desktop/notex-studio.ico for NoteX Studio (dark tile, violet edge), so it is told apart from the website installed as an app, which keeps the violet tile. Social preview: social/og-light-1200x630.png.
 
 No changes were made to GitHub or Figma. Trademark clearance has not been performed.
 

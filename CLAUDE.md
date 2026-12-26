@@ -369,7 +369,10 @@ scripts/
     the theme (site: `components/Logo.astro`; Studio: `Logo` and
     `StudioWordmark` in `src/icons.tsx`). Favicons, the web app manifest and
     the share picture are the kit's `web/` files in `apps/web/public`;
-    Studio's installer icon is the kit's `desktop/notex.ico`. The brand guide
+    Studio's icon is the kit's `desktop/notex-studio.ico` (2026-12-26: the
+    website's app and Studio had the same icon; Studio's is the same X on a
+    dark tile with a violet edge, from `icons/svg/notex-studio-app-icon.svg`,
+    and `-small.svg` at 24px and under. The owner tried and refused a pencil). The brand guide
     asks for at least 100px of logo width; below that use the symbol.
   - Surfaces, borders and text are plain greys (no lavender or navy tint).
     The brand violet marks only what is chosen or pressed: the main button, the
@@ -504,9 +507,15 @@ scripts/
   `apps/web/src/icons` (other staged or changed files are never included),
   with a message describing the change, then `git push` (on "rejected" it
   pulls with rebase and pushes again; on a conflict it aborts and says so).
-  Fails softly: offline or sign-in problems are shown in the sidebar and
-  retried every 2 minutes, and at the next start. Closing Studio sends what is
-  waiting first (up to 20 s). "Publish changes automatically" is remembered in
+  Sign-in problems and dropped connections are shown in the sidebar and
+  retried every 2 minutes. **Without internet** (2026-12-26; owner: "only save
+  those changes locally and then whenever I click publish"): changes made
+  offline, or when GitHub can't be reached, stay on this computer and nothing
+  goes by itself, not when the connection returns and not at the next start,
+  until "Publish now" is pressed (`held` in `Publisher`); then automatic
+  publishing carries on. Turning automatic publishing on also sends them.
+  Closing Studio sends what is about to go first (up to 20 s); held changes
+  don't delay it. "Publish changes automatically" is remembered in
   the app's `settings.json`. In the browser dev mode it is **off** unless
   `NOTEX_AUTO_PUBLISH=1`. `--no-publish` disables it in the window (tests).
   `tests/publish.test.ts` runs it against throwaway local repositories.

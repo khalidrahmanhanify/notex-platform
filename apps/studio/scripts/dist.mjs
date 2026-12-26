@@ -52,7 +52,7 @@ const artifacts = await build({
     nodeGypRebuild: false,
     buildDependenciesFromSource: false,
     win: {
-      // The brand kit's Windows icon (assets/branding/desktop/notex.ico): every size Windows asks for.
+      // The brand kit's Studio icon (assets/branding/desktop/notex-studio.ico): every size Windows asks for.
       icon: "build/icon.ico",
       artifactName: "NoteX-Studio-Setup-${version}.${ext}",
     },
