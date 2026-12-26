@@ -13,11 +13,12 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { fingerprint } from "../scripts/build/offline-list.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const code = readFileSync(path.join(ROOT, "apps", "web", "public", "sw-core.js"), "utf8");
 const scope: { NotexCore?: any } = {};
-vm.runInNewContext(code, { self: scope, URL });
+vm.runInNewContext(code, { self: scope, URL, crypto });
 const core = scope.NotexCore;
 
 /** Values made inside that context, as ordinary values (for strict comparisons). */
@@ -75,6 +76,21 @@ test("what left the site is removed, what changed is refreshed or marked stale",
   assert.deepEqual(plan.stale, ["/materials/semester-4/x.pdf"]);
 });
 
+test("a page recorded as saved whose copy is gone is fetched again", () => {
+  const current = list({ pages: { "/a/": pageEntry("1"), "/b/": pageEntry("2") }, files: { "/materials/semester-4/x.pdf": fileEntry("9") } });
+  const items = [item("/a/", "page", "1"), item("/b/", "page", "2"), item("/gone/", "page", "3"), item("/materials/semester-4/x.pdf", "file", "9")];
+
+  const plan = plain(core.planSync(current, items, ["/b/"]));
+
+  assert.deepEqual(plan, { remove: ["/gone/"], refresh: ["/a/"], stale: [] });
+});
+
+test("a page counts as saved only while its copy is there; a file's copy sits beside its record", () => {
+  const items = [item("/a/", "page", "1"), item("/b/", "page", "2"), item("/materials/semester-4/x.pdf", "file", "9")];
+
+  assert.deepEqual(plain(core.stillSaved(items, ["/b/"])).map((kept: { url: string }) => kept.url), ["/b/", "/materials/semester-4/x.pdf"]);
+});
+
 test("what was saved only for a semester that is no longer current is removed, what was opened stays", () => {
   const next = list({
     current: "semester-5",
@@ -111,6 +127,26 @@ test("old assets nothing names any more are deleted", () => {
   assert.deepEqual(plain(core.assetsToDelete(cached, current, saved)), ["/_astro/Base.OLD.css", "/_astro/pic.X_1.webp"]);
 });
 
+test("what a kept script or style loads is kept with it, however deep", () => {
+  const current = list({ assets: ["/_astro/Base.NEW.js"], shell: ["/_astro/Base.NEW.js"] });
+  const code = {
+    "/_astro/Base.OLD.js": 'import{a}from"./client.OLD.js";const l=()=>import(`./pdf.OLD.js`)',
+    "/_astro/client.OLD.js": "import'./deep.OLD.js'",
+    "/_astro/Base.OLD.css": "@font-face{src:url(/_astro/inter.OLD.woff2)format('woff2')}",
+    "/_astro/unused.OLD.js": 'import"./only-unused.OLD.js"',
+  };
+  const cached = [...Object.keys(code), "/_astro/pdf.OLD.js", "/_astro/deep.OLD.js", "/_astro/inter.OLD.woff2", "/_astro/only-unused.OLD.js"];
+  const saved = ['<link rel="stylesheet" href="/_astro/Base.OLD.css"><script type="module" src="/_astro/Base.OLD.js"></script>'];
+
+  assert.deepEqual(plain(core.assetsToDelete(cached, current, saved, code)), ["/_astro/unused.OLD.js", "/_astro/only-unused.OLD.js"]);
+});
+
+test("what the site needs to open and isn't saved is listed", () => {
+  const current = list({ shell: ["/", "/about/", "/_astro/Base.NEW.css", "/_astro/client.A.js"] });
+
+  assert.deepEqual(plain(core.missingShell(current, ["/", "/_astro/Base.OLD.css", "/_astro/client.A.js"])), ["/about/", "/_astro/Base.NEW.css"]);
+});
+
 test("the semester's todo lists its pages first, then extras, then files, and leaves out what is saved", () => {
   const current = list({
     extras: ["/_astro/pdf.Abc.js"],
@@ -132,6 +168,21 @@ test("the semester's todo lists its pages first, then extras, then files, and le
   assert.equal(todo.todoBytes, 200 + 4000);
   assert.equal(todo.total, 4);
   assert.equal(todo.saved, 1);
+});
+
+test("a page counts as saved only once every picture it shows is, at any width", () => {
+  const pictures = [["/_astro/a.X_1.webp", "/_astro/a.X_2.webp"], ["/_astro/b.Y_1.webp", "/_astro/b.Y_2.webp"]];
+  const current = list({ pages: { "/semesters/semester-4/os/lecture-1/": { ...pageEntry("1"), pictures } } });
+  const page = "/semesters/semester-4/os/lecture-1/";
+
+  assert.deepEqual(plain(core.semesterTodo(current, [page, "/_astro/a.X_2.webp"]).todo), [page]);
+  assert.deepEqual(plain(core.semesterTodo(current, [page, "/_astro/a.X_2.webp", "/_astro/b.Y_1.webp"]).todo), []);
+});
+
+test("a file's fingerprint is the one the build writes in the list", async () => {
+  const bytes = new TextEncoder().encode("week 1 slides");
+
+  assert.equal(await core.fingerprintOf(bytes.buffer), fingerprint(bytes));
 });
 
 test("a store that fails reports false instead of throwing", async () => {

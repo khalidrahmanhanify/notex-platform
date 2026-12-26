@@ -70,6 +70,16 @@ test("a note's pictures are grouped by picture, smallest width first", () => {
   assert.equal(entry.bytes, note.size + large.size);
 });
 
+test("pictures made in one size only are each a picture of their own", () => {
+  const one = file("/_astro/diagram.BKQabc12.svg");
+  const two = file("/_astro/schema.CZnvNsCZ.svg");
+  const note = page("/semesters/semester-4/os/lecture-1/", `<img src="${one.path}"><img src="${two.path}">`);
+
+  const list = makeOfflineList([note, one, two], "semester-4");
+
+  assert.deepEqual(list.pages["/semesters/semester-4/os/lecture-1/"].pictures, [[one.path], [two.path]]);
+});
+
 test("only the A4, normal-text note PDF counts as the main one", () => {
   const base = "/pdf/semester-4/os/lecture-1";
   const list = makeOfflineList(

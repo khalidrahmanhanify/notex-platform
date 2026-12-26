@@ -16,9 +16,10 @@
  * Progress is announced as the event "notex:offline-progress" on document.
  */
 
-import { save, semester, type SemesterState } from "./bridge";
-import { isInstalled, network, onNetworkChange } from "./connection";
-import { runQueue } from "./queue";
+import { semester, type SemesterState } from "./bridge.ts";
+import { isInstalled, network, onNetworkChange } from "./connection.ts";
+import { runQueue } from "./queue.ts";
+import { saveFile, savePage } from "./save-page.ts";
 
 export interface Progress {
   state: "idle" | "saving" | "done";
@@ -33,9 +34,12 @@ const STOPPED = "notex-semester-stopped";
 const MARGIN = 25 * 1024 * 1024;
 
 let last: Progress = { state: "idle", semester: null, saved: 0, total: 0, todoBytes: 0 };
+/** The download going on, from the moment it is started: there is never a second. */
 let running: { trigger: "auto" | "button"; stop: boolean; full: boolean } | null = null;
 /** A download the person asked for that is waiting for the connection to come back. */
 let waiting: "button" | null = null;
+/** Saved pages and files have been renewed (lib/offline/page.ts): only then does it start by itself, or both would fetch the same things. */
+let renewed = false;
 
 export const progress = () => last;
 
@@ -69,42 +73,13 @@ async function roomLeft() {
   }
 }
 
-/** A page, then every picture it shows, each at the width this screen would use. */
-async function savePage(address: string) {
-  const response = await save(address, "semester");
-  if (!response) return false;
-
-  const page = new DOMParser().parseFromString(await response.text(), "text/html");
-  const pictures = [...page.querySelectorAll("main img")].filter((image) => (image.getAttribute("src") ?? "").startsWith("/_astro/"));
-
-  await Promise.all(
-    pictures.map(
-      (source) =>
-        new Promise<void>((resolve) => {
-          const image = new Image();
-          image.onload = image.onerror = () => resolve();
-          image.sizes = source.getAttribute("sizes") ?? "";
-          image.srcset = source.getAttribute("srcset") ?? "";
-          image.src = source.getAttribute("src")!;
-        }),
-    ),
-  );
-
-  return true;
-}
-
 async function saveOne(address: string) {
   if ((await roomLeft()) < MARGIN) {
     if (running) running.full = true;
     return false;
   }
 
-  if (!/\.[a-z0-9]{1,12}$/i.test(address)) return savePage(address);
-
-  const response = await save(address, "semester");
-  if (!response) return false;
-  await response.arrayBuffer();
-  return true;
+  return /\.[a-z0-9]{1,12}$/i.test(address) ? saveFile(address, "semester") : savePage(address, "semester");
 }
 
 export async function startSemesterDownload(trigger: "auto" | "button") {
@@ -112,17 +87,27 @@ export async function startSemesterDownload(trigger: "auto" | "button") {
     try {
       localStorage.removeItem(STOPPED);
     } catch {}
-    if (running) running.trigger = "button";
+    if (running) Object.assign(running, { trigger, stop: false });
   }
   if (running) return;
 
-  const state = await semester();
-  if (!state?.semester) return;
-  if (trigger === "auto" && stoppedFor() === state.semester) return announce(describe(state, "idle"));
-  if (state.todo.length === 0) return announce(describe(state, "done"));
-
+  // Taken before anything is waited for, so a second start (a double tap, the connection changing) sees it.
   const run = { trigger, stop: false, full: false };
   running = run;
+
+  try {
+    await download(run);
+  } finally {
+    running = null;
+  }
+}
+
+async function download(run: NonNullable<typeof running>) {
+  const state = await semester();
+  if (!state?.semester) return;
+  if (run.trigger === "auto" && stoppedFor() === state.semester) return announce(describe(state, "idle"));
+  if (state.todo.length === 0) return announce(describe(state, "done"));
+
   waiting = null;
   navigator.storage?.persist?.().catch(() => {});
   announce(describe(state, "saving"));
@@ -130,10 +115,9 @@ export async function startSemesterDownload(trigger: "auto" | "button") {
   const shouldPause = () => run.stop || run.full || network() === "offline" || (run.trigger === "auto" && network() !== "wifi");
   const result = await runQueue(state.todo, saveOne, shouldPause, (done) => announce({ state: "saving", saved: state.saved + done }));
 
-  running = null;
   if (result === "paused" && run.trigger === "button" && !run.stop && !run.full) waiting = "button";
 
-  // The last file is still being written for a moment after it arrives: look again before saying what's left.
+  // The last picture is still being written for a moment after it arrives: look again before saying what's left.
   let after = await semester();
   for (let tries = 0; result === "done" && after && after.todo.length > 0 && tries < 8; tries++) {
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -154,10 +138,13 @@ export function stopSemesterDownload() {
 
 /** In the installed app, on Wi-Fi: start by itself (after the list has been renewed: lib/offline/page.ts). */
 function maybeStart() {
-  if (!isInstalled() || running) return;
+  if (!renewed || !isInstalled() || running) return;
   if (waiting === "button" && network() !== "offline") return void startSemesterDownload("button");
   if (network() === "wifi") startSemesterDownload("auto");
 }
 
-document.addEventListener("notex:renewed", maybeStart);
+document.addEventListener("notex:renewed", () => {
+  renewed = true;
+  maybeStart();
+});
 onNetworkChange(maybeStart);

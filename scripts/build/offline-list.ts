@@ -78,8 +78,11 @@ const semesterOf = (address: string) => address.match(/^\/(?:semesters|materials
 const attribute = (tag: string, name: string) =>
   tag.match(new RegExp(`\\s${name}="([^"]*)"`, "i"))?.[1]?.replaceAll("&amp;", "&") ?? null;
 
-/** A picture's widths share everything up to the last "_" (Astro names them name.hash_variant.ext). */
-const family = (address: string) => address.slice(0, address.lastIndexOf("_") + 1) || address;
+/** A picture's widths share everything up to the last "_" (Astro names them name.hash_variant.ext); one made in one size has none. */
+const family = (address: string) => {
+  const cut = address.lastIndexOf("_");
+  return cut > "/_astro/".length ? address.slice(0, cut + 1) : address;
+};
 
 /** The /_astro/ pictures a page shows, grouped by picture, each with its widths. */
 function picturesOf(html: string, exists: (address: string) => boolean) {

@@ -35,10 +35,12 @@
   /**
    * After a new list arrives: what to delete (gone from the site, or saved
    * only for a semester that is no longer current), which pages to fetch
-   * again (changed, or saved before any list was known), and which files
+   * again (changed, saved before any list was known, or recorded but no
+   * longer among `keptPages`, the pages whose copy is there), and which files
    * are stale (changed; fetched again on Wi-Fi or when next opened).
    */
-  function planSync(list, saved) {
+  function planSync(list, saved, keptPages = saved.map((item) => item.url)) {
+    const kept = new Set(keptPages);
     const remove = [];
     const refresh = [];
     const stale = [];
@@ -48,7 +50,7 @@
 
       if (!entry || (item.reason === "semester" && entry.semester !== list.current)) {
         remove.push(item.url);
-      } else if (entry.hash !== item.hash) {
+      } else if (entry.hash !== item.hash || (item.kind === "page" && !kept.has(item.url))) {
         (item.kind === "page" ? refresh : stale).push(item.url);
       }
     }
@@ -56,33 +58,61 @@
     return { remove, refresh, stale };
   }
 
-  /** Every /_astro/ address a page's HTML names. */
-  function assetsNamedIn(html) {
-    return html.match(/\/_astro\/[^"'\s),]+/g) ?? [];
+  /** The records whose copy is really there: a page's is in the page store, which a new version of the app empties; a file's is beside its record. */
+  function stillSaved(items, keptPages) {
+    const kept = new Set(keptPages);
+    return items.filter((item) => item.kind !== "page" || kept.has(item.url));
+  }
+
+  /** The fingerprint the build gives these bytes (scripts/build/offline-list.ts): the first 16 hex digits of their SHA-256. */
+  async function fingerprintOf(bytes) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  /** Every /_astro/ address a page's HTML, or a style, names. */
+  function assetsNamedIn(text) {
+    return text.match(/\/_astro\/[^"'`\s),]+/g) ?? [];
+  }
+
+  /** Every /_astro/ address a script or style loads: named in full, or beside it ("./name.js"). */
+  function assetsLoadedBy(code) {
+    return [...assetsNamedIn(code), ...[...code.matchAll(/["'`]\.\/([^"'`\s]+)["'`]/g)].map(([, name]) => `/_astro/${name}`)];
   }
 
   /**
    * Which kept /_astro/ files can go. Never one a saved page still names
    * (a page saved before a change of look still needs its old styles
-   * offline). Otherwise: a file no longer in the site, or a picture no saved
-   * page shows (and not in the shell).
+   * offline), nor one that a kept script or style loads in turn (`code`: the
+   * kept scripts' and styles' text, by path). Otherwise: a file no longer in
+   * the site, or a picture no saved page shows (and not in the shell).
    */
-  function assetsToDelete(cached, list, savedPageHtml) {
+  function assetsToDelete(cached, list, savedPageHtml, code = {}) {
     const named = new Set(savedPageHtml.flatMap(assetsNamedIn));
     const built = new Set(list.assets);
     const shell = new Set(list.shell);
 
-    return cached.filter((path) => {
-      if (!path.startsWith("/_astro/") || named.has(path) || shell.has(path)) return false;
-      return !built.has(path) || pictureFamily(path) !== null;
-    });
+    const isNeeded = (path) => !path.startsWith("/_astro/") || named.has(path) || shell.has(path) || (built.has(path) && pictureFamily(path) === null);
+    const needed = new Set(cached.filter(isNeeded));
+
+    // (A Set's loop also visits what is added on the way.)
+    for (const path of needed) for (const loaded of assetsLoadedBy(code[path] ?? "")) needed.add(loaded);
+
+    return cached.filter((path) => !needed.has(path));
+  }
+
+  /** What the site needs to open at all and isn't saved (after the site changed, its styles and scripts have new names). */
+  function missingShell(list, savedPaths) {
+    const saved = new Set(savedPaths);
+    return list.shell.filter((path) => !saved.has(path));
   }
 
   /**
    * What the current semester still needs saved, in the order to fetch it:
    * its pages, then the files PDFs and formulas need, then its slides, files
    * and the usual version of each note's PDF. `savedUrls` holds the saved
-   * pages' and files' paths and the kept /_astro/ paths.
+   * pages' and files' paths and the kept /_astro/ paths. A page is saved once
+   * every picture it shows is too, at any width.
    */
   function semesterTodo(list, savedUrls) {
     const saved = new Set(savedUrls);
@@ -91,7 +121,8 @@
       ...list.extras.map((url) => [url, 0]),
       ...Object.entries(list.files).filter(([, file]) => list.current && file.semester === list.current && file.main).map(([url, file]) => [url, file.bytes]),
     ];
-    const todo = wanted.filter(([url]) => !saved.has(url));
+    const isSaved = (url) => saved.has(url) && (list.pages[url]?.pictures ?? []).every((widths) => widths.some((width) => saved.has(width)));
+    const todo = wanted.filter(([url]) => !isSaved(url));
 
     return {
       todo: todo.map(([url]) => url),
@@ -99,6 +130,18 @@
       total: wanted.length,
       saved: wanted.length - todo.length,
     };
+  }
+
+  /**
+   * The same answer without the mark that it came through a redirect. The
+   * browser refuses to open a page with a redirected answer, and a note's
+   * address without its last "/" is one on Netlify.
+   */
+  async function withoutRedirect(response) {
+    if (!response?.redirected) return response;
+
+    const { status, statusText, headers } = response;
+    return new Response(await response.blob(), { status, statusText, headers });
   }
 
   /** Runs a write; a full phone or a refused write is reported, never thrown. */
@@ -111,5 +154,5 @@
     }
   }
 
-  scope.NotexCore = { pagePath, pageKey, isPage, pictureFamily, planSync, assetsNamedIn, assetsToDelete, semesterTodo, saveSafely };
+  scope.NotexCore = { pagePath, pageKey, isPage, pictureFamily, planSync, stillSaved, fingerprintOf, assetsToDelete, missingShell, semesterTodo, withoutRedirect, saveSafely };
 })(self);

@@ -2,7 +2,8 @@
 /**
  * NoteX's PDF viewer: a full-screen dialog with Close, the file's name and
  * page count, zoom and Download. Links marked `data-pdf-open` (with
- * `data-title` and `data-file-name`) open in it; lib/pdf-viewer.ts does the work.
+ * `data-title` and `data-file-name`) open in it; lib/pdf-viewer.ts does the
+ * work. Where it can't show the file, it offers a plain link to it instead.
  */
 ---
 
@@ -35,6 +36,11 @@
       </svg>
       <span class="max-sm:hidden">Download</span>
     </button>
+  </div>
+
+  <div class="grid justify-items-center gap-3 px-4 py-12 text-center" data-viewer-instead hidden>
+    <p class="text-body text-fg-2" data-viewer-why role="status"></p>
+    <a class="btn" data-viewer-link>Open the file</a>
   </div>
 
   <div class="scroll-host flex-1" data-scroll data-lenis-prevent>

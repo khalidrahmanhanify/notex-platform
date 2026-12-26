@@ -3,18 +3,22 @@
  *
  * - Once each time NoteX is opened, it asks the worker to read the latest
  *   list of everything: what left the site is deleted from the device. In
- *   the installed app, changed pages are fetched again (on any connection:
- *   they are small), changed PDFs only on Wi-Fi, and the browser is asked to
- *   keep NoteX's storage.
+ *   the installed app, changed pages are fetched again with their pictures (on
+ *   any connection: they are small), changed PDFs only on Wi-Fi, one thing at
+ *   a time (renew.ts), and the browser is asked to keep NoteX's storage.
  * - Every picture of the page being read is saved, including those further
  *   down that haven't been scrolled to.
+ * - The first page someone ever opens loads before the offline app is there:
+ *   it is saved, with what it loaded, as soon as it is.
  * - On Wi-Fi, opening a note also saves its usual (A4) PDF.
  * - Offline, notes, files and cards that aren't saved are dimmed, say
  *   "Needs a connection", and can't be pressed.
  */
 
-import { controlled, save, saved, sync } from "./bridge";
-import { isInstalled, network, onNetworkChange } from "./connection";
+import { controlled, save, saved, sync } from "./bridge.ts";
+import { isInstalled, network, onNetworkChange } from "./connection.ts";
+import { renewSaved } from "./renew.ts";
+import { saveFile, savePage } from "./save-page.ts";
 
 const SYNCED = "notex-synced";
 
@@ -31,14 +35,18 @@ async function renew() {
 
   navigator.storage?.persist?.().catch(() => {});
 
-  for (const address of result.refresh) await save(address, "renew");
-  if (network() === "wifi") for (const address of result.stale) await save(address, "renew");
+  await renewSaved(result, {
+    savePage: (address) => savePage(address, "renew"),
+    saveFile: (address) => saveFile(address, "renew"),
+    filesToo: () => network() === "wifi",
+  });
 }
 
 let renewedOnce = false;
 
 /** Renews, then tells the semester download (lib/offline/downloader.ts) it may start: once per opening. */
 async function renewThenAnnounce() {
+  if (!controlled()) return;
   await renew().catch(() => {});
   if (renewedOnce) return;
   renewedOnce = true;
@@ -57,6 +65,19 @@ function savePictures() {
 
   if ("requestIdleCallback" in window) requestIdleCallback(load, { timeout: 3000 });
   else setTimeout(load, 1500);
+}
+
+/** Saves the page already open, and the styles, scripts, fonts and pictures it loaded, all without the worker. */
+async function saveFirstPage() {
+  await save(location.pathname, "opened");
+
+  const loaded = performance
+    .getEntriesByType("resource")
+    .map((entry) => new URL(entry.name))
+    .filter((url) => url.origin === location.origin && url.pathname.startsWith("/_astro/"));
+
+  // The browser still has them: asking again through the worker only saves them.
+  await Promise.all([...new Set(loaded.map((url) => url.href))].map((address) => fetch(address).catch(() => {})));
 }
 
 function saveNotePdf() {
@@ -126,11 +147,17 @@ document.addEventListener(
   true,
 );
 
-document.addEventListener("astro:page-load", () => {
+function carryOn() {
   renewThenAnnounce();
   savePictures();
   saveNotePdf();
   markLinks();
-});
+}
+
+document.addEventListener("astro:page-load", carryOn);
+
+if (!controlled()) {
+  navigator.serviceWorker?.addEventListener("controllerchange", () => saveFirstPage().then(carryOn), { once: true });
+}
 
 onNetworkChange(() => markLinks());
