@@ -138,3 +138,21 @@ test("the shell has the main pages, the styles and the Latin and Arabic fonts, n
   assert.deepEqual([...list.extras].sort(), ["/_astro/KaTeX_Main-Regular.B22Nviop.woff2", "/_astro/pdf.Bq3XK2mN.js", "/_astro/pdf.worker.min.C7d9Ef01.mjs"]);
   assert.equal(list.assets.length, 8);
 });
+
+test("the animated logo's player is saved when first used, never on the first visit or with the semester", () => {
+  // The still logo is in every page; the site opens without the animation.
+  const list = makeOfflineList(
+    [
+      page("/"),
+      file("/_astro/Logo.astro_astro_type_script_index_0_lang.zOKJ9BNU.js"),
+      file("/_astro/rive.MKys_Ehu.js"),
+      file("/_astro/rive.BZhauQVA.wasm"),
+      file("/_astro/notex-logo.94AQ-XT5.riv"),
+    ],
+    "semester-4",
+  );
+
+  assert.deepEqual(list.shell.filter((path) => path.startsWith("/_astro/")), ["/_astro/Logo.astro_astro_type_script_index_0_lang.zOKJ9BNU.js"]);
+  assert.deepEqual(list.extras, []);
+  assert.ok(list.assets.includes("/_astro/rive.MKys_Ehu.js"));
+});

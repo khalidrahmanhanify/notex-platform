@@ -21,6 +21,7 @@
     "@notex/content-engine": "workspace:*",
     "@notex/content-schema": "workspace:*",
     "@notex/design-tokens": "workspace:*",
+    "@rive-app/canvas-lite": "^2.61.0",
     "@tailwindcss/vite": "^4.0.0",
     "@tiptap/core": "^3.35.1",
     "@tiptap/extension-bubble-menu": "^3.35.1",

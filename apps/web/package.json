@@ -16,6 +16,7 @@
     "@iconify-json/lucide": "^1.2.0",
     "@notex/content-schema": "workspace:*",
     "@notex/design-tokens": "workspace:*",
+    "@rive-app/canvas-lite": "^2.61.0",
     "@tailwindcss/vite": "^4.0.0",
     "astro": "^7.0.6",
     "astro-icon": "^1.1.5",

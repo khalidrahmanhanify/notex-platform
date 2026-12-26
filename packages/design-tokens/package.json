@@ -5,7 +5,12 @@
   "exports": {
     "./ui.css": "./ui.css",
     "./prose.css": "./prose.css",
-    "./brand.js": "./brand.js"
+    "./brand.js": "./brand.js",
+    "./logo-motion.js": {
+      "types": "./logo-motion.d.ts",
+      "default": "./logo-motion.js"
+    },
+    "./notex-logo.riv": "./notex-logo.riv"
   },
   "type": "module"
 }

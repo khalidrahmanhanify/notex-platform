@@ -8,6 +8,12 @@
  * - "wordmark" (default): the symbol and "NoteX". Give it a height; the
  *   brand guide asks for at least 100px of width, so 24px tall or more.
  * - "symbol": the X alone, for small places.
+ *
+ * `animated`: the still SVG is wrapped so the animated logo
+ * (@notex/design-tokens/notex-logo.riv, through logo-motion.js) can be laid
+ * over it once the page is idle. The SVG stays: it is the first paint, the
+ * logo without JavaScript, with reduced motion, on paper, and if the
+ * animation can't start. The header's logo is the only animated one.
  */
 import { brand } from "@notex/design-tokens/brand.js";
 
@@ -18,26 +24,107 @@ interface Props {
   class?: string;
   /** Read out by screen readers. Leave empty when text beside it already says "NoteX". */
   label?: string;
+  /** Lay the animated logo over this one (the header). */
+  animated?: boolean;
 }
 
-const { variant = "wordmark", height = 24, class: className, label = "" } = Astro.props;
+const { variant = "wordmark", height = 24, class: className, label = "", animated = false } = Astro.props;
 const drawing = variant === "symbol" ? brand.symbol : brand.wordmark;
 const [, , w, h] = drawing.viewBox.split(" ").map(Number);
+const Wrapper = animated ? "span" : Fragment;
 ---
 
-<svg
-  class:list={["brand-logo", className]}
-  viewBox={drawing.viewBox}
-  height={height}
-  width={Math.round((height * w) / h)}
-  role={label ? "img" : undefined}
-  aria-label={label || undefined}
-  aria-hidden={label ? undefined : "true"}
->
-  <path fill="var(--brand-mark)" fill-rule="evenodd" d={drawing.mark.d} transform={drawing.mark.transform || undefined}></path>
-  {
-    drawing.word.map((part) => (
-      <path fill="currentColor" fill-rule="evenodd" d={part.d} transform={part.transform || undefined} />
-    ))
+<Wrapper {...(animated ? { class: "brand-logo-motion", "data-logo-motion": variant } : {})}>
+  <svg
+    class:list={["brand-logo", className]}
+    viewBox={drawing.viewBox}
+    height={height}
+    width={Math.round((height * w) / h)}
+    role={label ? "img" : undefined}
+    aria-label={label || undefined}
+    aria-hidden={label ? undefined : "true"}
+  >
+    <path fill="var(--brand-mark)" fill-rule="evenodd" d={drawing.mark.d} transform={drawing.mark.transform || undefined}></path>
+    {
+      drawing.word.map((part) => (
+        <path fill="currentColor" fill-rule="evenodd" d={part.d} transform={part.transform || undefined} />
+      ))
+    }
+  </svg>
+</Wrapper>
+
+<style>
+  /* Sized by the SVG inside; the canvas hangs outside it and takes no room. */
+  .brand-logo-motion {
+    display: inline-block;
+    position: relative;
+    line-height: 0;
   }
-</svg>
+</style>
+
+<script>
+  /*
+   * The animated logo, laid over each [data-logo-motion] once the page is idle
+   * (never on the first load's critical path), unless the person asked for
+   * reduced motion or less data. The runtime, its wasm and the .riv are the
+   * site's own files (/_astro/…), so they work offline once seen.
+   *
+   * It takes over unseen, once built and at rest (the same picture as the
+   * SVG), and greets with one glint of its own. The header link carries it
+   * across pages (transition:persist="site-logo"), so it starts once per
+   * full page load. Left alone it does something small every few seconds
+   * (the file's own idle moments); `idle: false` here would make it still.
+   */
+  import rivUrl from "@notex/design-tokens/notex-logo.riv?url";
+  import wasmUrl from "@rive-app/canvas-lite/rive.wasm?url";
+  import { mountLogoMotion, wantsLogoMotion, type LogoMotion, type LogoVariant } from "@notex/design-tokens/logo-motion.js";
+
+  /** The page's ways of telling the logo something: focus, slow pages, the theme. */
+  function connect(host: HTMLElement, logo: LogoMotion) {
+    (window as unknown as { __notexLogo?: LogoMotion }).__notexLogo = logo;
+
+    // A keyboard user gets what a pointer user gets.
+    const link = host.closest("a");
+    link?.addEventListener("focus", () => link.matches(":focus-visible") && logo.hover(true));
+    link?.addEventListener("blur", () => logo.hover(false));
+
+    // A page that takes a moment (Base.astro's progress line): busy, then one pulse when it arrives.
+    let loading = false;
+    const progress = document.querySelector("[data-page-progress]");
+    if (progress) {
+      new MutationObserver(() => {
+        const now = (progress as HTMLElement).dataset.state === "loading";
+        if (now === loading) return;
+        loading = now;
+        logo.busy(now);
+        if (!now) logo.pulse();
+      }).observe(progress, { attributes: true, attributeFilter: ["data-state"] });
+    }
+
+    // The theme: the same colours as the SVG, whatever the page's are now.
+    new MutationObserver(() => logo.syncColors()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => logo.syncColors());
+  }
+
+  function mountAll() {
+    if (!wantsLogoMotion()) return;
+
+    for (const host of document.querySelectorAll<HTMLElement>("[data-logo-motion]:not([data-ready])")) {
+      host.dataset.ready = "1";
+
+      mountLogoMotion(host, {
+        variant: host.dataset.logoMotion as LogoVariant,
+        src: rivUrl,
+        wasmUrl,
+        runtime: () => import("@rive-app/canvas-lite"),
+        intro: false,
+        idle: true,
+      }).then((logo) => logo && connect(host, logo));
+    }
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    if ("requestIdleCallback" in window) requestIdleCallback(mountAll, { timeout: 2500 });
+    else setTimeout(mountAll, 1500);
+  });
+</script>

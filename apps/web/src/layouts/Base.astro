@@ -293,8 +293,9 @@ const parent = crumbs.at(-1);
       transition:name="site-header"
     >
       <div class="wrap flex h-(--header) items-center gap-2">
-        <a href="/" class="mr-4 flex items-center text-fg" aria-label="NoteX home">
-          <Logo height={24} />
+        <!-- Carried across pages, so the animated logo starts once per visit, not on every page. -->
+        <a href="/" class="mr-4 flex items-center text-fg" aria-label="NoteX home" transition:persist="site-logo">
+          <Logo height={24} animated />
         </a>
 
         <nav class="hidden items-center sm:flex" aria-label="Main">

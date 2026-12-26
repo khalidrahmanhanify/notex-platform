@@ -68,6 +68,8 @@ const ICONS = ["/site.webmanifest", "/favicon.svg", "/icon-192.png", "/apple-tou
 const SHELL_FONT = /^\/_astro\/(inter|jetbrains-mono|vazirmatn)-(latin|latin-ext|arabic)-wght-normal\.[\w-]+\.woff2$/;
 const VIEWER = /^\/_astro\/pdf(\.worker(\.min)?)?\.[\w-]+\.m?js$/;
 const KATEX = /^\/_astro\/KaTeX_[\w-]+\.[\w-]+\.woff2$/;
+/** The animated logo's player (Rive): saved by the worker when first used. The still logo is in every page. */
+const LOGO_PLAYER = /^\/_astro\/rive\.[\w-]+\.js$/;
 /** A note PDF's other versions (packages/content-schema/src/pdf.ts). */
 const OTHER_VERSION = /\.(a4-large|a5|a5-large)\.pdf$/;
 
@@ -143,7 +145,7 @@ export function makeOfflineList(built: BuiltFile[], current: string | null): Off
   const shell = [
     ...MAIN_PAGES.filter((address) => address in pages),
     ...ICONS.filter(exists),
-    ...assets.filter((address) => (/\.(css|js)$/.test(address) && !extras.includes(address)) || SHELL_FONT.test(address)),
+    ...assets.filter((address) => (/\.(css|js)$/.test(address) && !extras.includes(address) && !LOGO_PLAYER.test(address)) || SHELL_FONT.test(address)),
   ];
 
   const body = { current, shell, extras, assets, pages, files: listed };
