@@ -70,7 +70,7 @@ real Electron window. The rest is not started. In build order:
 5. Media library with hashing and safe import.
 6. 🟡 Git. **Done (2026-12-11): automatic publishing** (the owner chose automatic over separate explicit actions): every change is committed and pushed a few seconds later, only the library's folders, with a status line, Publish now, and an on/off switch. Not done: a diff or history view.
 7. Calendar, drafts lifecycle, backups, settings.
-8. ✅ Windows installer: `npm run dist` → `apps/studio/release/NoteX-Studio-Setup-<version>.exe` (NSIS, per-user, unsigned).
+8. ✅ Windows installer: `npm run dist` → `apps/studio/release/NoteX-Studio-Setup-<version>.exe` (NSIS, per-user, unsigned). 1.1.0 (2026-12-26): own dropdowns, calendar, number fields, switches, questions and hints instead of the system's; floating scrollbars; says so when the folder isn't on the website's branch; asks before closing on an unsaved note; one window at a time.
 
 ## Quality and operations
 

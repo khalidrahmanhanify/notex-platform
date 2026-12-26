@@ -35,7 +35,11 @@
       </button>
     </div>
 
-    <ul id="search-results" class="search-results flex-1 overflow-y-auto overscroll-contain p-2 empty:hidden" role="listbox"></ul>
+    <div class="scroll-host flex-1 has-[ul:empty]:hidden" data-scroll>
+      <div class="scroll-view">
+        <ul id="search-results" class="search-results p-2 empty:hidden" role="listbox"></ul>
+      </div>
+    </div>
     <p id="search-status" class="flex-none px-4 py-4 text-sm text-fg-3 empty:hidden" role="status"></p>
   </div>
 </dialog>

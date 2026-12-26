@@ -52,6 +52,7 @@ import {
 } from "react";
 import { api, toBase64 } from "../api.ts";
 import { useIconLibrary } from "../icons.tsx";
+import { Hint } from "../ui.tsx";
 import { BlockDirection, redirect } from "./direction.ts";
 import { docToMarkdown, markdownToDoc, type DocNode } from "./markdown.ts";
 import { Callout, InlineMath, MathBlock, noteExtensions } from "./schema.ts";
@@ -730,9 +731,11 @@ function FormatMenu({ editor }: { editor: Editor }) {
   };
 
   const button = (label: string, title: string, active: boolean, run: () => void, content: React.ReactNode) => (
-    <button type="button" title={title} aria-label={label} aria-pressed={active} onMouseDown={(event) => event.preventDefault()} onClick={run}>
-      {content}
-    </button>
+    <Hint text={title}>
+      <button type="button" aria-label={label} aria-pressed={active} onMouseDown={(event) => event.preventDefault()} onClick={run}>
+        {content}
+      </button>
+    </Hint>
   );
 
   return (

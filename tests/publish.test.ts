@@ -141,3 +141,28 @@ test("a folder that can't publish says why, and sends nothing", async () => {
   assert.equal(status.phase, "unavailable");
   assert.match(status.message, /isn't a Git repository/);
 });
+
+test("on a branch the website isn't built from, nothing is sent and Studio says so", async () => {
+  const { root, remote } = makeLibrary("elsewhere");
+  git(root, "switch", "--quiet", "-c", "new-design");
+  write(root, "content/semesters/semester-2.json", "{}\n");
+
+  const publisher = new Publisher(root, { auto: true, delayMs: 50 });
+  publisher.changed();
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+
+  const status = await publisher.publishNow();
+  assert.equal(status.phase, "elsewhere");
+  assert.equal(status.pending, 1);
+  assert.match(status.message, /new-design/);
+  assert.equal(status.lastPublished, null);
+  assert.equal(git(remote, "branch", "--format=%(refname:short)"), "main");
+  assert.equal(git(remote, "rev-list", "--count", "main"), "1");
+  assert.match(git(root, "status", "--porcelain"), /semester-2/);
+
+  // Back on the site's branch, it goes out as usual.
+  git(root, "switch", "--quiet", "main");
+  const after = await publisher.publishNow();
+  assert.equal(after.phase, "idle", after.message);
+  assert.equal(git(remote, "log", "-1", "--format=%s", "main"), "Add semester: semester-2");
+});

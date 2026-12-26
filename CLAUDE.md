@@ -335,7 +335,19 @@ scripts/
     The brand violet marks only what is chosen or pressed: the main button, the
     open tab or page, links, keyboard focus, the "Current" semester and the
     semesters progress bar. Not every badge, hover or count.
-  - **Scrollbars** (2026-12-13), in `ui.css`: Chromium/Electron/Safari get
+  - **Scrollbars** (2026-12-26, owner: "improve the scrollbars through the
+    whole website"): with a mouse or trackpad they float over the page and
+    fade when left alone, in both apps (OverlayScrollbars; settings and look
+    in `packages/design-tokens/scrollbars.js` and `.css`). On the site
+    (`lib/scrollbars.ts`) the page still scrolls the window, so Lenis, the
+    outline and the router are untouched; `Base.astro` marks
+    `<html data-scrollbars>` before the first paint so the browser's own never
+    shows, and they are remade after every page change. Something that scrolls
+    inside a page is a `.scroll-host[data-scroll]` whose first child
+    (`.scroll-view`) scrolls; in Studio, `<Scroll>` (`ui.tsx`). Phones keep
+    their own. What follows is the fallback, for small boxes (code, tables,
+    the editor's menus and text areas):
+  - **The browser's scrollbars** (2026-12-13), in `ui.css`: Chromium/Electron/Safari get
     `::-webkit-scrollbar` styling (rounded thumb in a clear track, no arrow
     buttons, darker on hover); Firefox gets `scrollbar-width/color` inside
     `@supports not selector(::-webkit-scrollbar)`. **Don't set
@@ -386,6 +398,22 @@ scripts/
 - **Electron's binary.** pnpm does not run Electron's install script here. If
   the window won't start after an install, run
   `node apps/studio/node_modules/electron/install.js` once (it downloads ~100 MB).
+- **Controls** (`src/ui.tsx`, look in `src/controls.css`; 2026-12-26, owner:
+  "use third party libraries … date pickers and drop downs … so that they are
+  perfect"). Dropdowns, questions, dialogs, hints, numbers, ticks and switches
+  are Base UI (`@base-ui/react`); the calendar is React DayPicker, with weeks
+  from Saturday; any colour is react-colorful. **Don't use `<select>`,
+  `<input type="date|number|color">`, `confirm()` or `title=`** in Studio: the
+  operating system draws those. `await ask({ … })` replaces `confirm()`.
+  A date can also be typed (`src/dates.ts`, tested): "24/8/2026", "24 aug",
+  "today"; days stay plain `"YYYY-MM-DD"` strings.
+- **One folder, on `main`.** The owner runs Studio on this folder, and Studio
+  sends whatever branch the folder is on. On another branch it now says so and
+  sends nothing (phase `elsewhere` in `publish.ts`); before, it said
+  "Published" and the website never changed. So **do code work in a git
+  worktree** (`git worktree add .claude/worktrees/<name>`), never by switching
+  this folder's branch, and don't leave unpushed code commits on `main`:
+  Studio's next publish would send them too.
 - **Icons.** The picker offers the whole Lucide set (bundled, works offline) and
   the owner's own SVGs in `apps/web/src/icons`. Imported SVGs are refused if they
   contain scripts, event handlers or remote references (`unsafeSvg`).

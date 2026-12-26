@@ -1,0 +1,59 @@
+/*
+ * How the floating scrollbars look (scrollbars.js), on the site and in
+ * Studio: a slim rounded thumb in the theme's own grey, no track, that
+ * thickens and darkens under the pointer. Import OverlayScrollbars' own
+ * stylesheet before this one, and neither in a layer: the library's sheet
+ * isn't in one, so a layered theme would lose to it.
+ */
+.os-theme-notex {
+  --os-size: 12px;
+  --os-padding-perpendicular: 2px;
+  --os-padding-axis: 3px;
+  --os-handle-border-radius: 999px;
+  --os-handle-bg: var(--scrollbar);
+  --os-handle-bg-hover: var(--scrollbar-hover);
+  --os-handle-bg-active: var(--fg-3);
+  --os-handle-min-size: 40px;
+  --os-handle-perpendicular-size: 62%;
+  --os-handle-perpendicular-size-hover: 100%;
+  --os-handle-perpendicular-size-active: 100%;
+  --os-handle-interactive-area-offset: 4px;
+}
+
+.os-theme-notex .os-scrollbar-handle {
+  transition:
+    width 0.16s var(--ease-out),
+    height 0.16s var(--ease-out),
+    background-color 0.16s var(--ease-out);
+}
+
+@layer components {
+  /* Something that scrolls inside a page: the outer box holds the scrollbars, the inner one scrolls. */
+  .scroll-host {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .scroll-view {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media print {
+  .os-scrollbar {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .os-scrollbar,
+  .os-scrollbar-handle {
+    transition: none !important;
+  }
+}

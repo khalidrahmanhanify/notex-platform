@@ -11,6 +11,8 @@ const PATHS = {
   layers: "M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5",
   book: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zM5 17a3 3 0 0 1 3-3h11",
   plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  calendar: "M5 5.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1zM8 3v4M16 3v4M4 10.5h16",
   up: "M6 15l6-6 6 6",
   down: "M6 9l6 6 6-6",
   edit: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",

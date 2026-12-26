@@ -6,6 +6,11 @@
 
 @import "@notex/design-tokens/ui.css";
 
+/* Floating scrollbars: the library's own sheet, then our look for them. */
+@import "overlayscrollbars/overlayscrollbars.css";
+@import "@notex/design-tokens/scrollbars.css";
+@import "./controls.css";
+
 /* What only the app has: form fields. */
 @layer components {
   .field {

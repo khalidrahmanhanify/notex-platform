@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, toBase64, type Overview, type Subject } from "./api.ts";
 import { SubjectFiles, SubjectVideos } from "./content.tsx";
 import { RichEditor, type RichEditorHandle } from "./editor/RichEditor.tsx";
+import { prettyDay } from "./dates.ts";
 import { Line } from "./icons.tsx";
+import { ask, Choose, DateField, Field, Hint, NumberBox, Scroll } from "./ui.tsx";
 
 type NoteSummary = Overview["resources"][number];
 
@@ -17,13 +19,25 @@ const today = () => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
-const prettyDate = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+/** Asked before leaving a note whose changes aren't saved. */
+export const LEAVE_NOTE = {
+  title: "Leave without saving?",
+  body: "This note has changes that haven't been saved. What you typed is kept on this computer and offered back next time.",
+  yes: "Leave",
+  no: "Keep writing",
+};
+
+const LANGUAGES = [
+  { value: "en", label: "English" },
+  { value: "fa", label: "Dari", note: "right to left" },
+  { value: "ps", label: "Pashto", note: "right to left" },
+];
+
+const NOTE_STATUS = [
+  { value: "published", label: "Published" },
+  { value: "draft", label: "Draft", note: "not on the site" },
+  { value: "archived", label: "Archived", note: "not on the site" },
+];
 
 /* =========================================================
    A subject's notes
@@ -71,22 +85,24 @@ export function Notes({
         )}
       </Head>
 
-      <label className="field mb-5 max-w-md">
-        <span>Subject</span>
-        <select className="input" value={subject.id} onChange={(event) => onSubject(event.target.value)}>
-          {[...library.semesters].reverse().map((semester) => (
-            <optgroup key={semester.id} label={semester.name}>
-              {library.subjects
-                .filter((item) => item.semesterId === semester.id)
-                .map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} ({item.notes})
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+      <Field label="Subject" className="mb-5 max-w-md">
+        {(id) => (
+          <Choose
+            labelledBy={id}
+            value={subject.id}
+            onChange={onSubject}
+            groups={[...library.semesters]
+              .reverse()
+              .map((semester) => ({
+                label: semester.name,
+                choices: library.subjects
+                  .filter((item) => item.semesterId === semester.id)
+                  .map((item) => ({ value: item.id, label: item.name, note: plural(item.notes, "note") })),
+              }))
+              .filter((group) => group.choices.length > 0)}
+          />
+        )}
+      </Field>
 
       <div className="tabs mb-5" role="tablist" aria-label="Kind of content">
         {(
@@ -123,7 +139,7 @@ export function Notes({
                   {note.title}
                 </span>
                 {note.status !== "published" && <span className="badge">{note.status === "draft" ? "Draft" : "Archived"}</span>}
-                <time className="flex-none text-meta text-fg-3 tabular-nums">{prettyDate(note.lectureDate)}</time>
+                <time className="flex-none text-meta text-fg-3 tabular-nums">{prettyDay(note.lectureDate)}</time>
                 <Line name="edit" className="size-4 text-fg-3" />
               </button>
             </li>
@@ -379,7 +395,13 @@ export function NoteEditor({
 
         if (message.startsWith("CONFLICT")) {
           // Someone (or something) changed the file: ask before replacing it.
-          if (confirm("This note's file was changed outside Studio since you opened it.\n\nSave anyway and replace those changes? Cancel keeps both: your text stays here, unsaved.")) {
+          const replace = await ask({
+            title: "Replace the newer version?",
+            body: "This note's file was changed outside Studio since you opened it. Saving replaces those changes. Cancel keeps both: your text stays here, unsaved.",
+            yes: "Replace it",
+            danger: true,
+          });
+          if (replace) {
             setSaving(false);
             return save(true);
           }
@@ -393,9 +415,24 @@ export function NoteEditor({
     [form, id, key, mode, modified, reload, say, saving, subject.id],
   );
 
+  // Ctrl+S saves from anywhere in the window while a note is open.
+  const saveNow = useRef(save);
+  saveNow.current = save;
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      saveNow.current();
+    };
+
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, []);
+
   async function remove() {
     if (!id) return;
-    if (!confirm("Delete this note?\n\nIt is moved to the library's trash folder (.notex/trash), not erased.")) return;
+    if (!(await ask({ title: "Delete this note?", body: "It is moved to the library's trash, not erased.", yes: "Delete", danger: true }))) return;
 
     try {
       await api.deleteNote(id);
@@ -422,8 +459,8 @@ export function NoteEditor({
     }
   }
 
-  const close = () => {
-    if (dirty && !confirm("This note has changes that haven't been saved.\n\nLeave anyway? What you typed is kept on this computer and offered back next time.")) return;
+  const close = async () => {
+    if (dirty && !(await ask(LEAVE_NOTE))) return;
     onClose();
   };
 
@@ -447,10 +484,7 @@ export function NoteEditor({
 
         const key = event.key.toLowerCase();
 
-        if (key === "s") {
-          event.preventDefault();
-          save();
-        } else if (area.current && document.activeElement === area.current && (key === "b" || key === "i")) {
+        if (area.current && document.activeElement === area.current && (key === "b" || key === "i")) {
           event.preventDefault();
           editing(area.current).wrap(key === "b" ? "**" : "*", key === "b" ? "**" : "*", key === "b" ? "bold text" : "italic text");
         }
@@ -480,9 +514,11 @@ export function NoteEditor({
           {dirty ? "Unsaved changes" : id ? "Saved" : "Not saved yet"}
         </span>
         {id && (
-          <button type="button" className="icon-btn size-9" onClick={remove} title="Delete note" aria-label="Delete note">
-            <Line name="trash" />
-          </button>
+          <Hint text="Delete note" side="bottom">
+            <button type="button" className="icon-btn size-9" onClick={remove} aria-label="Delete note">
+              <Line name="trash" />
+            </button>
+          </Hint>
         )}
         <button type="button" className="btn btn-primary min-h-9" onClick={() => save()} disabled={saving || (!dirty && Boolean(id))}>
           Save
@@ -522,7 +558,7 @@ export function NoteEditor({
           <Line name={details ? "up" : "down"} className="size-4" />
           Details
           <span className="font-normal text-fg-3">
-            {form.lectureLabel} · {form.lectureDate ? prettyDate(form.lectureDate) : "no date"}
+            {form.lectureLabel} · {form.lectureDate ? prettyDay(form.lectureDate) : "no date"}
             {form.status !== "published" ? ` · ${form.status}` : ""}
           </span>
         </button>
@@ -533,30 +569,12 @@ export function NoteEditor({
               <span>Lecture</span>
               <input className="input" value={form.lectureLabel} onChange={(event) => set({ lectureLabel: event.target.value })} />
             </label>
-            <label className="field">
-              <span>Date</span>
-              <input className="input" type="date" value={form.lectureDate} onChange={(event) => set({ lectureDate: event.target.value })} />
-            </label>
-            <label className="field">
-              <span>Position in list</span>
-              <input className="input" type="number" value={form.order} onChange={(event) => set({ order: event.target.value })} />
-            </label>
-            <label className="field">
-              <span>Language</span>
-              <select className="input" value={form.language} onChange={(event) => set({ language: event.target.value })}>
-                <option value="en">English</option>
-                <option value="fa">Dari (right to left)</option>
-                <option value="ps">Pashto (right to left)</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Status</span>
-              <select className="input" value={form.status} onChange={(event) => set({ status: event.target.value })}>
-                <option value="published">Published</option>
-                <option value="draft">Draft (not on the site)</option>
-                <option value="archived">Archived (not on the site)</option>
-              </select>
-            </label>
+            <Field label="Date">{(id) => <DateField labelledBy={id} value={form.lectureDate} onChange={(lectureDate) => set({ lectureDate })} />}</Field>
+            <Field label="Position in list">
+              {(id) => <NumberBox labelledBy={id} value={form.order === "" ? null : Number(form.order)} onChange={(order) => set({ order: order === null ? "" : String(order) })} />}
+            </Field>
+            <Field label="Language">{(id) => <Choose labelledBy={id} value={form.language} choices={LANGUAGES} onChange={(language) => set({ language })} />}</Field>
+            <Field label="Status">{(id) => <Choose labelledBy={id} value={form.status} choices={NOTE_STATUS} onChange={(status) => set({ status })} />}</Field>
             <label className="field col-span-full">
               <span>Description</span>
               <input className="input" dir="auto" placeholder="One or two sentences, shown in lists and search" value={form.description} onChange={(event) => set({ description: event.target.value })} />
@@ -570,16 +588,16 @@ export function NoteEditor({
         {mode === "markdown" ? (
           <>
             {TOOLS.map(([label, title, run]) => (
-              <button
-                key={label}
-                type="button"
-                title={title}
-                aria-label={title}
-                onClick={() => area.current && run(editing(area.current))}
-                className="rounded-md px-2 py-1.5 text-meta font-medium text-fg-2 hover:bg-surface-2 hover:text-fg"
-              >
-                {label}
-              </button>
+              <Hint key={label} text={title} side="bottom">
+                <button
+                  type="button"
+                  aria-label={title}
+                  onClick={() => area.current && run(editing(area.current))}
+                  className="rounded-md px-2 py-1.5 text-meta font-medium text-fg-2 hover:bg-surface-2 hover:text-fg"
+                >
+                  {label}
+                </button>
+              </Hint>
             ))}
             <input ref={picture} type="file" accept="image/*" hidden onChange={(event) => { addPicture(event.target.files?.[0]); event.target.value = ""; }} />
             <button type="button" onClick={() => picture.current?.click()} className="rounded-md px-2 py-1.5 text-meta font-medium text-fg-2 hover:bg-surface-2 hover:text-fg">
@@ -615,7 +633,7 @@ export function NoteEditor({
       </div>
 
       {mode === "rich" ? (
-        <div className="min-h-0 flex-1 overflow-y-auto bg-surface">
+        <Scroll className="flex-1 bg-surface">
           <div className="mx-auto max-w-[760px] px-8 pt-10">
             <textarea
               className="page-title mb-6 block w-full resize-none overflow-hidden bg-transparent outline-none placeholder:text-fg-3"
@@ -648,7 +666,7 @@ export function NoteEditor({
               onError={(message) => say(message, true)}
             />
           </div>
-        </div>
+        </Scroll>
       ) : (
         <textarea
           ref={area}

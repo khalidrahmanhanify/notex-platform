@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, isDesktop, type Overview, type PublishStatus, type Semester, type Subject } from "./api.ts";
 import { Line, Logo, pulseLogo, setLogoWorking, StudioWordmark, SubjectIcon } from "./icons.tsx";
-import { NoteEditor, Notes } from "./notes.tsx";
+import { LEAVE_NOTE, NoteEditor, Notes } from "./notes.tsx";
 import { ColourPicker, CoverPicker, IconPicker } from "./pickers.tsx";
+import { ask, Choose, Field, Hint, Hints, Modal, ModalActions, NumberBox, Questions, Scroll, Tick, Toggle } from "./ui.tsx";
 
 type Page = "dashboard" | "semesters" | "subjects" | "notes";
 
@@ -15,51 +16,17 @@ const STATUS: Record<string, string> = {
   completed: "Completed",
 };
 
+const SEMESTER_STATUS = [
+  { value: "upcoming", label: "Upcoming" },
+  { value: "active", label: "Current", note: "studying now" },
+  { value: "completed", label: "Completed" },
+];
+
 const DAYS = ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
 /* =========================================================
    Small pieces
    ========================================================= */
-
-/** A dialog that holds a form. Closing it any way calls `onClose`. */
-function Modal({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose(): void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current!;
-
-    if (!dialog.open) dialog.showModal();
-  }, []);
-
-  return (
-    <dialog
-      ref={ref}
-      className="dialog my-auto"
-      style={{ width: `min(100% - 32px, ${wide ? 760 : 460}px)`, maxHeight: "calc(100vh - 48px)" }}
-      onClose={onClose}
-      onClick={(event) => event.target === ref.current && ref.current?.close()}
-    >
-      <div className="flex max-h-[calc(100vh-48px)] flex-col">
-        <h2 className="flex-none px-6 pt-5 text-lg font-semibold">{title}</h2>
-        {children}
-      </div>
-    </dialog>
-  );
-}
-
-function ModalActions({ children }: { children: ReactNode }) {
-  return <div className="flex flex-none items-center gap-2 border-t border-line bg-surface-2 px-6 py-3">{children}</div>;
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint && <small>{hint}</small>}
-    </label>
-  );
-}
 
 function PageHead({ title, lede, children }: { title: string; lede: string; children?: ReactNode }) {
   return (
@@ -76,12 +43,16 @@ function PageHead({ title, lede, children }: { title: string; lede: string; chil
 function MoveButtons({ first, last, onMove }: { first: boolean; last: boolean; onMove(direction: "up" | "down"): void }) {
   return (
     <>
-      <button type="button" className="icon-btn size-9" disabled={first} title="Move up" aria-label="Move up" onClick={() => onMove("up")}>
-        <Line name="up" />
-      </button>
-      <button type="button" className="icon-btn size-9" disabled={last} title="Move down" aria-label="Move down" onClick={() => onMove("down")}>
-        <Line name="down" />
-      </button>
+      <Hint text="Move up">
+        <button type="button" className="icon-btn size-9" disabled={first} aria-label="Move up" onClick={() => onMove("up")}>
+          <Line name="up" />
+        </button>
+      </Hint>
+      <Hint text="Move down">
+        <button type="button" className="icon-btn size-9" disabled={last} aria-label="Move down" onClick={() => onMove("down")}>
+          <Line name="down" />
+        </button>
+      </Hint>
     </>
   );
 }
@@ -91,6 +62,15 @@ function MoveButtons({ first, last, onMove }: { first: boolean; last: boolean; o
    ========================================================= */
 
 export function App() {
+  return (
+    <Hints>
+      <Studio />
+      <Questions />
+    </Hints>
+  );
+}
+
+function Studio() {
   const [workspace, setWorkspace] = useState<{ path: string | null; name: string | null } | null>(null);
   const [library, setLibrary] = useState<Overview | null>(null);
   const [page, setPageNow] = useState<Page>("dashboard");
@@ -103,11 +83,8 @@ export function App() {
   }, []);
 
   /** Goes to a section, unless that would lose a note that isn't saved. */
-  const setPage = (next: Page) => {
-    const leave =
-      "This note has changes that haven't been saved.\n\nLeave anyway? What you typed is kept on this computer and offered back next time.";
-
-    if (openNote && unsavedNote.current && !confirm(leave)) return;
+  const setPage = async (next: Page) => {
+    if (openNote && unsavedNote.current && !(await ask(LEAVE_NOTE))) return;
 
     setOpenNote(null);
     setPageNow(next);
@@ -237,25 +214,29 @@ export function App() {
         <PublishPanel />
 
         <div className="space-y-2 border-t border-line p-3">
-          <div className="flex items-center gap-2 px-1 text-meta text-fg-3" title={library.root}>
-            <Line name="folder" className="size-4" />
-            <span className="truncate">{library.name}</span>
-          </div>
+          <Hint text={library.root}>
+            <div className="flex items-center gap-2 px-1 text-meta text-fg-3">
+              <Line name="folder" className="size-4" />
+              <span className="truncate">{library.name}</span>
+            </div>
+          </Hint>
           <div className="flex gap-2">
             {isDesktop && (
               <button type="button" className="btn min-h-9 flex-1 px-3 text-meta" onClick={chooseWorkspace}>
                 Change library
               </button>
             )}
-            <button type="button" className="icon-btn size-9" onClick={toggleTheme} title="Switch theme" aria-label="Switch between light and dark theme">
-              <Line name="sun" className="theme-sun" />
-              <Line name="moon" className="theme-moon" />
-            </button>
+            <Hint text="Switch theme">
+              <button type="button" className="icon-btn size-9" onClick={toggleTheme} aria-label="Switch between light and dark theme">
+                <Line name="sun" className="theme-sun" />
+                <Line name="moon" className="theme-moon" />
+              </button>
+            </Hint>
           </div>
         </div>
       </aside>
 
-      <main className="min-h-0 overflow-y-auto">
+      <main className="flex min-h-0 min-w-0 flex-col">
         {page === "notes" && openNote && notesFor ? (
           <NoteEditor
             key={notesFor.id + openNote}
@@ -268,7 +249,8 @@ export function App() {
             onClose={() => setOpenNote(null)}
           />
         ) : (
-        <div className="wrap pb-20">
+        <Scroll key={page} className="flex-1" inside="pb-20">
+          <div className="wrap">
           {page === "dashboard" && (
             <Dashboard
               library={library}
@@ -297,7 +279,8 @@ export function App() {
           {page === "notes" && (
             <Notes library={library} subjectId={notesFor?.id ?? ""} onSubject={setNotesSubject} onOpen={setOpenNote} reload={reload} say={say} />
           )}
-        </div>
+          </div>
+        </Scroll>
         )}
       </main>
 
@@ -403,6 +386,8 @@ function PublishPanel() {
         return ["quiet", "Checking…"];
       case "unavailable":
         return ["quiet", "Not linked to GitHub"];
+      case "elsewhere":
+        return ["bad", status.pending > 0 ? `${changes} can't be published` : "Can't publish from here"];
       case "idle":
         return ["ok", status.lastPublished ? `Published ${since(status.lastPublished, now)}` : "Website is up to date"];
       case "pending":
@@ -418,7 +403,7 @@ function PublishPanel() {
 
   const dot = { ok: "bg-success", busy: "bg-primary", quiet: "bg-line-strong", bad: "bg-danger" }[tone];
   const canPublish =
-    status.phase !== "unavailable" && status.phase !== "publishing" && status.phase !== "checking" && status.pending > 0;
+    status.phase !== "unavailable" && status.phase !== "elsewhere" && status.phase !== "publishing" && status.phase !== "checking" && status.pending > 0;
 
   const run = async (work: () => Promise<PublishStatus>) => {
     try {
@@ -457,15 +442,9 @@ function PublishPanel() {
             Publish now
           </button>
 
-          <label className="flex cursor-pointer items-center gap-2 px-1 text-meta text-fg-2">
-            <input
-              type="checkbox"
-              className="size-4 accent-(--primary)"
-              checked={status.auto}
-              onChange={(event) => run(() => api.setAutoPublish(event.target.checked))}
-            />
-            Publish changes automatically
-          </label>
+          <Toggle className="px-1 text-meta text-fg-2" checked={status.auto} onChange={(on) => run(() => api.setAutoPublish(on))}>
+            Publish automatically
+          </Toggle>
         </>
       )}
     </section>
@@ -476,7 +455,7 @@ function Toast({ text, bad }: { text: string; bad: boolean }) {
   return (
     <div
       role="status"
-      className={`fixed right-6 bottom-6 z-[100] max-w-sm rounded-lg px-4 py-3 text-sm font-medium shadow-lg ${bad ? "bg-danger text-white" : "bg-fg text-bg"}`}
+      className={`toast fixed right-6 bottom-6 z-[100] max-w-sm rounded-lg px-4 py-3 text-sm font-medium shadow-lg ${bad ? "bg-danger text-white" : "bg-fg text-bg"}`}
     >
       {text}
     </div>
@@ -698,7 +677,14 @@ function SemesterEditor({
   onDelete(id: string): Promise<boolean>;
 }) {
   const nextNumber = Math.max(0, ...library.semesters.map((item) => item.number)) + 1;
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<{
+    name: string;
+    number: number | null;
+    status: Semester["status"];
+    credits: number | null;
+    totalFee: number | "";
+    publishFee: boolean;
+  }>({
     name: semester?.name ?? `Semester ${nextNumber}`,
     number: semester?.number ?? nextNumber,
     status: semester?.status ?? "upcoming",
@@ -719,33 +705,28 @@ function SemesterEditor({
           if (await onSave({ ...form, id: semester?.id })) onClose();
         }}
       >
-        <div className="grid flex-1 grid-cols-2 gap-4 overflow-y-auto px-6 py-5">
+        <Scroll inside="grid grid-cols-2 gap-4 px-6 py-5">
           <div className="col-span-2">
             <Field label="Name">
               <input className="input" required value={form.name} onChange={(event) => set({ name: event.target.value })} />
             </Field>
           </div>
           <Field label="Number">
-            <input className="input" type="number" min="1" required value={form.number} onChange={(event) => set({ number: Number(event.target.value) })} />
+            {(id) => <NumberBox labelledBy={id} min={1} required value={form.number} onChange={(number) => set({ number })} />}
           </Field>
           <Field label="Status">
-            <select className="input" value={form.status} onChange={(event) => set({ status: event.target.value as typeof form.status })}>
-              <option value="upcoming">Upcoming</option>
-              <option value="active">Current (studying now)</option>
-              <option value="completed">Completed</option>
-            </select>
+            {(id) => <Choose labelledBy={id} value={form.status} choices={SEMESTER_STATUS} onChange={(status) => set({ status: status as typeof form.status })} />}
           </Field>
           <Field label="Credits">
-            <input className="input" type="number" min="0" required value={form.credits} onChange={(event) => set({ credits: Number(event.target.value) })} />
+            {(id) => <NumberBox labelledBy={id} min={0} required value={form.credits} onChange={(credits) => set({ credits })} />}
           </Field>
           <Field label="Total fee (AFN)" hint="Optional">
-            <input className="input" type="number" min="0" value={form.totalFee} onChange={(event) => set({ totalFee: event.target.value === "" ? "" : Number(event.target.value) })} />
+            {(id) => <NumberBox labelledBy={id} min={0} value={form.totalFee === "" ? null : form.totalFee} onChange={(fee) => set({ totalFee: fee ?? "" })} />}
           </Field>
-          <label className="col-span-2 flex items-center gap-2 text-sm">
-            <input type="checkbox" className="size-4 accent-(--primary)" checked={form.publishFee} onChange={(event) => set({ publishFee: event.target.checked })} />
+          <Tick className="col-span-2" checked={form.publishFee} onChange={(publishFee) => set({ publishFee })}>
             Show the fee on the public site
-          </label>
-        </div>
+          </Tick>
+        </Scroll>
 
         <ModalActions>
           {semester && (
@@ -753,15 +734,16 @@ function SemesterEditor({
               type="button"
               className="btn btn-danger"
               disabled={subjects > 0}
-              title={subjects > 0 ? "Delete this semester's subjects first" : ""}
               onClick={async () => {
-                if (confirm(`Delete ${semester.name}? It is moved to the library's trash.`) && (await onDelete(semester.id))) onClose();
+                const sure = await ask({ title: `Delete ${semester.name}?`, body: "It is moved to the library's trash, not erased.", yes: "Delete", danger: true });
+                if (sure && (await onDelete(semester.id))) onClose();
               }}
             >
               <Line name="trash" className="size-4" />
               Delete
             </button>
           )}
+          {subjects > 0 && <span className="text-meta text-fg-3">Delete its subjects first</span>}
           <span className="flex-1" />
           <button type="button" className="btn" onClick={onClose}>
             Cancel
@@ -901,9 +883,13 @@ function SubjectEditor({
 
     const what = [plural(contents.notes, "note"), plural(contents.files, "file"), plural(contents.videos, "video")].join(", ");
 
-    if (confirm(`Delete ${subject.name}?\n\nIt has ${what}. Everything is moved to the library's trash folder (.notex/trash), not erased.`)) {
-      if (await onDelete(subject.id)) onClose();
-    }
+    const sure = await ask({
+      title: `Delete ${subject.name}?`,
+      body: `It has ${what}. Everything is moved to the library's trash, not erased.`,
+      yes: "Delete",
+      danger: true,
+    });
+    if (sure && (await onDelete(subject.id))) onClose();
   }
 
   return (
@@ -915,7 +901,7 @@ function SubjectEditor({
           if (await onSave({ ...form, id: subject?.id, semesterId })) onClose();
         }}
       >
-        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <Scroll inside="space-y-5 px-6 py-5">
           {/* How it will look on the site, as it is being made. */}
           <div
             className="card flex items-center gap-3 px-4 py-3"
@@ -943,12 +929,14 @@ function SubjectEditor({
               <input className="input" placeholder="402" value={form.room} onChange={(event) => set({ room: event.target.value })} />
             </Field>
             <Field label="Day">
-              <select className="input" value={form.day} onChange={(event) => set({ day: event.target.value })}>
-                <option value="">Not set</option>
-                {[...new Set([...DAYS, form.day].filter(Boolean))].map((day) => (
-                  <option key={day}>{day}</option>
-                ))}
-              </select>
+              {(id) => (
+                <Choose
+                  labelledBy={id}
+                  value={form.day}
+                  choices={[{ value: "", label: "Not set" }, ...[...new Set([...DAYS, form.day].filter(Boolean))].map((day) => ({ value: day, label: day }))]}
+                  onChange={(day) => set({ day })}
+                />
+              )}
             </Field>
           </div>
 
@@ -966,7 +954,7 @@ function SubjectEditor({
             <span>Cover image</span>
             <CoverPicker value={form.coverName} covers={library.covers} onChange={(coverName) => set({ coverName })} onImported={reload} onError={fail} />
           </div>
-        </div>
+        </Scroll>
 
         <ModalActions>
           {subject && (

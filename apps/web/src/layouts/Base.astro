@@ -103,6 +103,13 @@ const parent = crumbs.at(-1);
 
         document.documentElement.dataset.theme = saved() ?? system();
 
+        // With a mouse or trackpad the scrollbars are ours and float over the
+        // page (lib/scrollbars.ts): hide the browser's before the first paint.
+        const ownScrollbars = (root) => {
+          if (matchMedia("(hover: hover) and (pointer: fine)").matches) root.dataset.scrollbars = "";
+        };
+        ownScrollbars(document.documentElement);
+
         if (window.__notexTheme) return;
         window.__notexTheme = true;
 
@@ -148,6 +155,7 @@ const parent = crumbs.at(-1);
           const next = event.newDocument.documentElement;
 
           next.dataset.theme = document.documentElement.dataset.theme;
+          ownScrollbars(next);
 
           // Lists come up one by one on the way in; going back, the page
           // returns still, so a title can shrink back into its place.
@@ -424,6 +432,7 @@ const parent = crumbs.at(-1);
   // and the installed app's download of the current semester.
   import "@/lib/offline/page";
   import "@/lib/offline/downloader";
+  import "@/lib/scrollbars";
 
   const quiet = matchMedia("(prefers-reduced-motion: reduce)");
   let lenis: Lenis | null = null;

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { api, toBase64, type Overview, type Subject } from "./api.ts";
 import { Line } from "./icons.tsx";
+import { ask, DateField, Hint } from "./ui.tsx";
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
@@ -23,15 +24,21 @@ const moved = <T,>(list: T[], at: number, direction: "up" | "down") => {
 function RowTools({ first, last, what, onMove, onRemove }: { first: boolean; last: boolean; what: string; onMove(direction: "up" | "down"): void; onRemove(): void }) {
   return (
     <span className="flex flex-none items-center gap-1">
-      <button type="button" className="icon-btn size-9" disabled={first} title="Move up" aria-label="Move up" onClick={() => onMove("up")}>
-        <Line name="up" />
-      </button>
-      <button type="button" className="icon-btn size-9" disabled={last} title="Move down" aria-label="Move down" onClick={() => onMove("down")}>
-        <Line name="down" />
-      </button>
-      <button type="button" className="icon-btn size-9" title={`Remove ${what}`} aria-label={`Remove ${what}`} onClick={onRemove}>
-        <Line name="trash" />
-      </button>
+      <Hint text="Move up">
+        <button type="button" className="icon-btn size-9" disabled={first} aria-label="Move up" onClick={() => onMove("up")}>
+          <Line name="up" />
+        </button>
+      </Hint>
+      <Hint text="Move down">
+        <button type="button" className="icon-btn size-9" disabled={last} aria-label="Move down" onClick={() => onMove("down")}>
+          <Line name="down" />
+        </button>
+      </Hint>
+      <Hint text={`Remove ${what}`}>
+        <button type="button" className="icon-btn size-9" aria-label={`Remove ${what}`} onClick={onRemove}>
+          <Line name="trash" />
+        </button>
+      </Hint>
     </span>
   );
 }
@@ -135,18 +142,25 @@ export function SubjectFiles({ library, subject, reload, say }: Props) {
                   else event.target.value = file.title;
                 }}
               />
-              <input
-                className="input w-40 flex-none"
-                type="date"
-                aria-label="Date"
-                defaultValue={file.date ?? ""}
-                onChange={(event) => save(files.map((item, index) => (index === at ? { ...item, date: event.target.value || undefined } : item)))}
-              />
+              <div className="w-40 flex-none">
+                <DateField
+                  label="Date"
+                  clearable
+                  value={file.date ?? ""}
+                  onChange={(date) => save(files.map((item, index) => (index === at ? { ...item, date: date || undefined } : item)))}
+                />
+              </div>
 
               {/* One slot on every row while any file is missing, so the fields stay in line. */}
               {missing.size > 0 && (
                 <span className="w-28 flex-none">
-                  {missing.has(file.path) && <span className="badge" title="The file this entry points to isn't in the library">Not uploaded</span>}
+                  {missing.has(file.path) && (
+                    <Hint text="The file this entry points to isn't in the library">
+                      <span className="badge" tabIndex={0}>
+                        Not uploaded
+                      </span>
+                    </Hint>
+                  )}
                 </span>
               )}
 
@@ -155,10 +169,14 @@ export function SubjectFiles({ library, subject, reload, say }: Props) {
                 last={at === files.length - 1}
                 what="file"
                 onMove={(direction) => save(moved(files, at, direction))}
-                onRemove={() => {
-                  if (confirm(`Remove “${file.title}”?\n\nIt is taken off the site. The file itself is moved to the library's trash folder (.notex/trash), not erased.`)) {
-                    save(files.filter((_, index) => index !== at), "File removed");
-                  }
+                onRemove={async () => {
+                  const sure = await ask({
+                    title: `Remove “${file.title}”?`,
+                    body: "It is taken off the site. The file itself is moved to the library's trash, not erased.",
+                    yes: "Remove",
+                    danger: true,
+                  });
+                  if (sure) save(files.filter((_, index) => index !== at), "File removed");
                 }}
               />
             </li>
@@ -249,10 +267,14 @@ export function SubjectVideos({ subject, reload, say }: Props) {
                 last={at === videos.length - 1}
                 what="video"
                 onMove={(direction) => save(moved(videos, at, direction))}
-                onRemove={() => {
-                  if (confirm(`Remove “${video.title}”?\n\nIt is taken off the subject's page. Nothing happens to it on YouTube.`)) {
-                    save(videos.filter((_, index) => index !== at), "Video removed");
-                  }
+                onRemove={async () => {
+                  const sure = await ask({
+                    title: `Remove “${video.title}”?`,
+                    body: "It is taken off the subject's page. Nothing happens to it on YouTube.",
+                    yes: "Remove",
+                    danger: true,
+                  });
+                  if (sure) save(videos.filter((_, index) => index !== at), "Video removed");
                 }}
               />
             </li>

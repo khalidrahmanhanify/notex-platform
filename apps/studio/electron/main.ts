@@ -105,6 +105,23 @@ function createWindow() {
     if (!own) event.preventDefault();
   });
 
+  // Closing with a note that isn't saved: ask, instead of the window just
+  // refusing to close (which is all Electron does by itself).
+  window.webContents.on("will-prevent-unload", (event) => {
+    const answer = dialog.showMessageBoxSync(window, {
+      type: "question",
+      title: "NoteX Studio",
+      message: "This note has changes that haven't been saved.",
+      detail: "Close anyway? What you typed is kept on this computer and offered back next time.",
+      buttons: ["Keep writing", "Close anyway"],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    });
+
+    if (answer === 1) event.preventDefault(); // prevents the refusal: the window closes
+  });
+
   // --at=note/<semester>/<subject>/<note id> opens straight into a note.
   const at = process.argv.find((arg) => arg.startsWith("--at="))?.slice("--at=".length) ?? "";
 
@@ -169,7 +186,20 @@ ipcMain.handle("notex:call", async (_event, method: unknown, args: unknown) => {
   }
 });
 
+// One Studio at a time: two would both publish the same folder. Opening it
+// again brings the open one forward.
+const only = Boolean(smoke) || app.requestSingleInstanceLock();
+if (!only) app.quit();
+
+app.on("second-instance", () => {
+  const [window] = BrowserWindow.getAllWindows();
+  if (window?.isMinimized()) window.restore();
+  window?.focus();
+});
+
 app.whenReady().then(() => {
+  if (!only) return;
+
   protocol.handle("notex", (request) => {
     const url = new URL(request.url);
     const rest = decodeURIComponent(url.pathname.slice(1));

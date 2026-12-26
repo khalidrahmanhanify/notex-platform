@@ -22,6 +22,7 @@ export const LIBRARY_PATHS = ["content", "assets", "apps/web/src/icons"];
 export type PublishPhase =
   | "checking" // looking at the folder
   | "unavailable" // can't publish from here (no Git, no repository, no GitHub link)
+  | "elsewhere" // the folder is on a branch the website isn't built from
   | "idle" // nothing to send
   | "pending" // changes not sent, and publishing automatically is off
   | "waiting" // changes will be sent in a moment
@@ -162,7 +163,7 @@ export class Publisher {
     // Anything left over from last time (an edit made while offline, say)
     // goes out as soon as Studio opens.
     this.ready = this.refresh().then(() => {
-      if (this.state.auto && this.state.pending > 0) this.schedule(1500);
+      if (this.state.auto && this.state.pending > 0 && this.canPublish) this.schedule(1500);
     });
   }
 
@@ -234,6 +235,17 @@ export class Publisher {
     return Number(count?.trim()) || 0;
   }
 
+  /**
+   * The branch the website is built from: the one GitHub opens on, or "main".
+   * Null when that can't be told (nothing sent yet, say).
+   */
+  private async siteBranch() {
+    const opened = (await this.tryGit(["rev-parse", "--abbrev-ref", "origin/HEAD"]))?.trim();
+    if (opened?.startsWith("origin/") && opened !== "origin/HEAD") return opened.slice("origin/".length);
+
+    return (await this.tryGit(["rev-parse", "--verify", "--quiet", "refs/remotes/origin/main"])) ? "main" : null;
+  }
+
   /** Looks at the folder again: can it publish, and is anything waiting? */
   async refresh() {
     const set = (patch: Partial<PublishStatus>) => (this.state = { ...this.state, ...patch });
@@ -270,6 +282,21 @@ export class Publisher {
     const page = /github\.com[:/](.+?)(?:\.git)?$/.exec(origin);
     set({ repository: page ? `https://github.com/${page[1]}` : null });
 
+    // Sending another branch would say "Published" and never change the website.
+    const site = await this.siteBranch();
+    const branch = (await this.tryGit(["branch", "--show-current"]))?.trim();
+
+    if (site && branch !== site) {
+      set({
+        phase: "elsewhere",
+        pending: (await this.changes().catch(() => [])).length,
+        message: `This folder is on ${branch ? `“${branch}”` : "an older version"}, but the website is built from “${site}”. Your changes are safe here, and go out once the folder is back on “${site}”.`,
+      });
+      return this.status();
+    }
+
+    if (this.state.phase === "elsewhere") set({ phase: "checking", message: "" });
+
     try {
       const pending = (await this.changes()).length + (await this.unsent());
       const busy = this.state.phase === "publishing" || this.state.phase === "waiting" || this.state.phase === "failed";
@@ -297,11 +324,16 @@ export class Publisher {
     return this.state.phase === "waiting" || this.state.phase === "publishing";
   }
 
+  /** Whether this folder's changes would reach the website at all. */
+  private get canPublish() {
+    return this.state.phase !== "unavailable" && this.state.phase !== "elsewhere";
+  }
+
   /** Something in the library changed: send it soon, if publishing automatically. */
   changed() {
     void this.ready.then(async () => {
       await this.refresh();
-      if (this.state.auto && this.state.phase !== "unavailable") this.schedule(this.delayMs);
+      if (this.state.auto && this.canPublish) this.schedule(this.delayMs);
     });
   }
 
@@ -358,7 +390,7 @@ export class Publisher {
     await this.ready;
     await this.refresh();
 
-    if (this.state.phase === "unavailable") return this.status();
+    if (!this.canPublish) return this.status();
 
     this.state = { ...this.state, phase: "publishing", message: "" };
 

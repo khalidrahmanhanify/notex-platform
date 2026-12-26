@@ -10,7 +10,12 @@
       "types": "./logo-motion.d.ts",
       "default": "./logo-motion.js"
     },
-    "./notex-logo.riv": "./notex-logo.riv"
+    "./notex-logo.riv": "./notex-logo.riv",
+    "./scrollbars.css": "./scrollbars.css",
+    "./scrollbars.js": {
+      "types": "./scrollbars.d.ts",
+      "default": "./scrollbars.js"
+    }
   },
   "type": "module"
 }

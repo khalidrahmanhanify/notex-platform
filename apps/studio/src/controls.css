@@ -1,0 +1,551 @@
+/*
+ * The look of Studio's controls (ui.tsx). Their behaviour comes from Base UI,
+ * React DayPicker and react-colorful; here they wear Studio's own greys, with
+ * the brand violet only on what is chosen. Popups match the editor's menus
+ * (editor/editor.css).
+ */
+
+@layer components {
+  /* ---------- What opens over the page ---------- */
+
+  .layer {
+    z-index: 80;
+  }
+
+  .layer.is-hint {
+    z-index: 120;
+  }
+
+  .popup {
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+    color: var(--fg);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity 0.14s var(--ease-out),
+      scale 0.14s var(--ease-out);
+  }
+
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: 0;
+    scale: 0.97;
+  }
+
+  /* ---------- Dropdowns ---------- */
+
+  .choose {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    text-align: start;
+    transition: background-color 0.15s var(--ease-out);
+  }
+
+  .choose:hover {
+    background: var(--surface-2);
+  }
+
+  .choose-icon {
+    display: grid;
+    flex: none;
+    color: var(--fg-3);
+    transition: rotate 0.18s var(--ease-out);
+  }
+
+  .choose[data-popup-open] .choose-icon {
+    rotate: 180deg;
+  }
+
+  .input.choose:focus-visible,
+  .input.choose[data-popup-open] {
+    border-color: var(--primary);
+    outline: 2px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    outline-offset: 0;
+    border-radius: 8px;
+  }
+
+  .menu {
+    min-width: var(--anchor-width);
+    max-width: min(480px, var(--available-width));
+  }
+
+  .menu-list {
+    max-height: min(360px, var(--available-height));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+    scroll-padding-block: 4px;
+  }
+
+  .menu-row {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 12px;
+    border-radius: 8px;
+    padding: 6px 8px 6px 10px;
+    font-size: 0.875rem;
+    outline: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .menu-row[data-highlighted] {
+    background: var(--surface-2);
+  }
+
+  .menu-row[data-selected] {
+    font-weight: 500;
+  }
+
+  .menu-row .count {
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  .menu-tick {
+    display: grid;
+    width: 16px;
+    flex: none;
+    place-items: center;
+    color: var(--primary);
+  }
+
+  .menu-group + .menu-group {
+    margin-top: 4px;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+  }
+
+  .menu-heading {
+    padding: 8px 10px 4px;
+    color: var(--fg-3);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  /* ---------- Dates ---------- */
+
+  .input.date-field {
+    display: flex;
+    height: 40px;
+    align-items: center;
+    padding: 0 3px 0 12px;
+  }
+
+  .date-field input {
+    min-width: 0;
+    flex: 1;
+    align-self: stretch;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+
+  .date-field input::placeholder {
+    color: var(--fg-3);
+  }
+
+  .date-field:focus-within,
+  .number-box:focus-within {
+    border-color: var(--primary);
+    outline: 2px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    outline-offset: 0;
+  }
+
+  .date-field[data-wrong] {
+    border-color: var(--danger);
+    outline-color: color-mix(in srgb, var(--danger) 25%, transparent);
+  }
+
+  .date-button {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    place-items: center;
+    border-radius: 6px;
+    color: var(--fg-3);
+    cursor: pointer;
+  }
+
+  .date-button:hover,
+  .date-button[data-popup-open] {
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+
+  .calendar {
+    width: 296px;
+    padding: 12px;
+  }
+
+  .calendar .rdp-months {
+    position: relative;
+  }
+
+  .calendar .rdp-month_caption {
+    display: flex;
+    height: 32px;
+    align-items: center;
+    margin-bottom: 8px;
+    padding-right: 72px;
+  }
+
+  .calendar .rdp-dropdowns {
+    display: flex;
+    gap: 2px;
+  }
+
+  .calendar-choice {
+    min-height: 32px;
+    border-radius: 6px;
+    padding: 0 6px 0 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  .calendar-choice .choose-icon {
+    margin-left: -4px;
+  }
+
+  .calendar .rdp-nav {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    gap: 4px;
+  }
+
+  .calendar :is(.rdp-button_previous, .rdp-button_next) {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 6px;
+    color: var(--fg-2);
+    cursor: pointer;
+  }
+
+  .calendar :is(.rdp-button_previous, .rdp-button_next):hover {
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+
+  .calendar :is(.rdp-button_previous, .rdp-button_next)[aria-disabled="true"] {
+    opacity: 0.35;
+  }
+
+  .calendar .rdp-month_grid {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .calendar .rdp-weekday {
+    height: 28px;
+    color: var(--fg-3);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+
+  .calendar .rdp-day {
+    padding: 1px;
+    text-align: center;
+  }
+
+  .calendar .rdp-day_button {
+    width: 36px;
+    height: 34px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .calendar .rdp-day_button:hover {
+    background: var(--surface-2);
+  }
+
+  .calendar .rdp-outside .rdp-day_button {
+    color: var(--fg-3);
+    opacity: 0.6;
+  }
+
+  .calendar .rdp-today .rdp-day_button {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .calendar .rdp-selected .rdp-day_button {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+    opacity: 1;
+  }
+
+  .calendar-foot {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+  }
+
+  /* ---------- Numbers ---------- */
+
+  .input.number-box {
+    display: flex;
+    height: 40px;
+    align-items: center;
+    padding: 0 3px;
+  }
+
+  .number-input {
+    min-width: 0;
+    flex: 1;
+    align-self: stretch;
+    background: transparent;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+
+  .number-step {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    place-items: center;
+    border-radius: 6px;
+    color: var(--fg-3);
+    cursor: pointer;
+  }
+
+  .number-step:hover {
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+
+  .number-step[data-disabled] {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  /* ---------- Ticks and switches ---------- */
+
+  .tick {
+    display: grid;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    background: var(--surface);
+    transition: background-color 0.12s var(--ease-out);
+  }
+
+  .tick[data-checked] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .tick-mark {
+    display: grid;
+  }
+
+  .tick-mark .line-icon {
+    stroke-width: 2.5;
+  }
+
+  .toggle {
+    display: flex;
+    width: 34px;
+    height: 20px;
+    flex: none;
+    align-items: center;
+    border-radius: 999px;
+    background: var(--line-strong);
+    padding: 2px;
+    cursor: pointer;
+    transition: background-color 0.18s var(--ease-out);
+  }
+
+  .toggle[data-checked] {
+    background: var(--primary);
+  }
+
+  .toggle-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition: translate 0.18s var(--ease-out);
+  }
+
+  .toggle-thumb[data-checked] {
+    translate: 14px 0;
+  }
+
+  :is(.tick, .toggle):focus-visible {
+    border-radius: 5px;
+  }
+
+  .toggle:focus-visible {
+    border-radius: 999px;
+  }
+
+  /* ---------- Any colour ---------- */
+
+  .colour-box {
+    display: grid;
+    width: 232px;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .colour-box .react-colorful {
+    width: 100%;
+    height: 180px;
+    gap: 12px;
+  }
+
+  .colour-box .react-colorful__saturation {
+    border-bottom: 0;
+    border-radius: 8px;
+  }
+
+  .colour-box .react-colorful__last-control {
+    height: 14px;
+    border-radius: 999px;
+  }
+
+  .colour-box .react-colorful__pointer {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* ---------- Dialogs ---------- */
+
+  .shade {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgb(0 0 0 / 0.5);
+    transition: opacity 0.18s var(--ease-out);
+  }
+
+  .stage {
+    position: fixed;
+    inset: 0;
+    z-index: 61;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+  }
+
+  /* A question comes over a dialog that is already open. */
+  .shade.is-over {
+    z-index: 90;
+  }
+
+  .stage.is-over {
+    z-index: 91;
+  }
+
+  .sheet {
+    display: flex;
+    max-width: 100%;
+    max-height: calc(100vh - 48px);
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.2);
+    outline: none;
+    transition:
+      opacity 0.18s var(--ease-out),
+      translate 0.18s var(--ease-out);
+  }
+
+  .shade[data-starting-style],
+  .shade[data-ending-style] {
+    opacity: 0;
+  }
+
+  .sheet[data-starting-style],
+  .sheet[data-ending-style] {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+
+  .btn-danger-solid {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--bg);
+  }
+
+  .btn-danger-solid:hover {
+    background: color-mix(in srgb, var(--danger) 88%, var(--fg));
+  }
+
+  /* ---------- Hints ---------- */
+
+  .hint {
+    max-width: 260px;
+    border-radius: 8px;
+    background: var(--fg);
+    padding: 5px 10px;
+    color: var(--bg);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: opacity 0.12s var(--ease-out);
+  }
+
+  .hint[data-starting-style],
+  .hint[data-ending-style] {
+    opacity: 0;
+  }
+
+  .hint[data-instant] {
+    transition: none;
+  }
+
+  /* ---------- Messages ---------- */
+
+  .toast {
+    animation: toast-in 0.24s var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .popup,
+    .sheet,
+    .shade,
+    .hint,
+    .toast,
+    .toggle,
+    .toggle-thumb {
+      animation: none;
+      transition: none;
+    }
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

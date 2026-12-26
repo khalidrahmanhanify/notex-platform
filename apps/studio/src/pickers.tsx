@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { api, toBase64 } from "./api.ts";
 import { Line, SubjectIcon, useIconLibrary, type CustomIcon } from "./icons.tsx";
+import { ColourBox, Hint, Scroll } from "./ui.tsx";
 
 /* =========================================================
    Choosing an icon: the library, or one of your own
@@ -46,17 +47,17 @@ export function IconPicker({ value, custom, onChange, onImported, onError }: Ico
   }
 
   const cell = (icon: string, label: string) => (
-    <button
-      key={icon}
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={icon === value}
-      onClick={() => onChange(icon)}
-      className="grid aspect-square place-items-center rounded-lg border-2 border-transparent bg-surface-2 p-2 [&_svg]:size-full text-fg-2 hover:border-line-strong aria-pressed:border-primary aria-pressed:text-fg"
-    >
-      <SubjectIcon icon={icon} custom={custom} />
-    </button>
+    <Hint key={icon} text={label}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={icon === value}
+        onClick={() => onChange(icon)}
+        className="grid aspect-square place-items-center rounded-lg border-2 border-transparent bg-surface-2 p-2 [&_svg]:size-full text-fg-2 hover:border-line-strong aria-pressed:border-primary aria-pressed:text-fg"
+      >
+        <SubjectIcon icon={icon} custom={custom} />
+      </button>
+    </Hint>
   );
 
   return (
@@ -110,11 +111,11 @@ export function IconPicker({ value, custom, onChange, onImported, onError }: Ico
         )}
       </div>
 
-      <div className="grid max-h-52 grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-2 overflow-y-auto p-2">
+      <Scroll className="max-h-52" inside="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-2 p-2">
         {tab === "library"
           ? matches.map((name) => cell(`lucide:${name}`, name))
           : custom.map((icon) => cell(icon.name, icon.name))}
-      </div>
+      </Scroll>
 
       <p className="border-t border-line px-3 py-2 text-meta text-fg-3">
         {tab === "library"
@@ -166,7 +167,6 @@ export function ColourPicker({ value, onChange }: { value: string; onChange(colo
         <button
           key={colour}
           type="button"
-          title={colour}
           aria-label={`Colour ${colour}`}
           aria-pressed={value.toUpperCase() === colour}
           onClick={() => onChange(colour)}
@@ -177,16 +177,7 @@ export function ColourPicker({ value, onChange }: { value: string; onChange(colo
         </button>
       ))}
 
-      <label className="btn min-h-9 cursor-pointer gap-2 px-3 text-meta">
-        <input
-          type="color"
-          value={value || "#7852EE"}
-          onChange={(event) => onChange(event.target.value.toUpperCase())}
-          className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
-          aria-label="Any colour"
-        />
-        Any colour
-      </label>
+      <ColourBox value={value} onChange={onChange} />
 
       {value && <code className="font-mono text-meta text-fg-3">{value}</code>}
     </div>
@@ -223,12 +214,11 @@ export function CoverPicker({ value, covers, onChange, onImported, onError }: Co
 
   return (
     <div className="rounded-xl border border-line-strong">
-      <div className="grid max-h-56 grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-2 overflow-y-auto p-2">
+      <Scroll className="max-h-56" inside="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-2 p-2">
         {covers.map((cover) => (
           <button
             key={cover}
             type="button"
-            title={cover}
             aria-label={cover}
             aria-pressed={cover === value}
             onClick={() => onChange(cover)}
@@ -237,7 +227,7 @@ export function CoverPicker({ value, covers, onChange, onImported, onError }: Co
             <img src={api.coverUrl(cover)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
           </button>
         ))}
-      </div>
+      </Scroll>
 
       <div className="flex items-center gap-3 border-t border-line px-3 py-2">
         <input

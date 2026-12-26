@@ -13,6 +13,10 @@
 /* Tokens, base and the shared pieces: the same file NoteX Studio uses. */
 @import "@notex/design-tokens/ui.css";
 
+/* Floating scrollbars: the library's own sheet, then our look for them. */
+@import "overlayscrollbars/overlayscrollbars.css";
+@import "@notex/design-tokens/scrollbars.css";
+
 /* How a note reads: the same file NoteX Studio's preview uses. */
 @import "@notex/design-tokens/prose.css";
 
@@ -35,6 +39,18 @@
    page and take no room, so nothing changes there. */
 html {
   scrollbar-gutter: stable;
+}
+
+/* With a mouse or trackpad, the scrollbars are ours (lib/scrollbars.ts): they
+   float over the page, so it needs no room for them, and the browser's own
+   never shows, not even while the script is on its way. */
+html[data-scrollbars] {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+
+html[data-scrollbars]::-webkit-scrollbar {
+  display: none;
 }
 
 /* =========================================================
@@ -415,8 +431,20 @@ html {
   align-items: center;
   gap: 12px;
   overflow: auto;
-  padding: 12px 12px max(24px, env(safe-area-inset-bottom));
   overscroll-behavior: contain;
+}
+
+/* Room above the first page and below the last. (Not padding: the scrollbar
+   library, lib/scrollbars.ts, clears the padding of whatever scrolls.) */
+.pdf-viewer-pages::before,
+.pdf-viewer-pages::after {
+  height: 0;
+  flex: none;
+  content: "";
+}
+
+.pdf-viewer-pages::after {
+  height: max(12px, env(safe-area-inset-bottom));
 }
 
 .pdf-page {
