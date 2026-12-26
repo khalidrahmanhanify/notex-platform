@@ -111,6 +111,26 @@ test("old assets nothing names any more are deleted", () => {
   assert.deepEqual(plain(core.assetsToDelete(cached, current, saved)), ["/_astro/Base.OLD.css", "/_astro/pic.X_1.webp"]);
 });
 
+test("what a kept script or style loads is kept with it, however deep", () => {
+  const current = list({ assets: ["/_astro/Base.NEW.js"], shell: ["/_astro/Base.NEW.js"] });
+  const code = {
+    "/_astro/Base.OLD.js": 'import{a}from"./client.OLD.js";const l=()=>import(`./pdf.OLD.js`)',
+    "/_astro/client.OLD.js": "import'./deep.OLD.js'",
+    "/_astro/Base.OLD.css": "@font-face{src:url(/_astro/inter.OLD.woff2)format('woff2')}",
+    "/_astro/unused.OLD.js": 'import"./only-unused.OLD.js"',
+  };
+  const cached = [...Object.keys(code), "/_astro/pdf.OLD.js", "/_astro/deep.OLD.js", "/_astro/inter.OLD.woff2", "/_astro/only-unused.OLD.js"];
+  const saved = ['<link rel="stylesheet" href="/_astro/Base.OLD.css"><script type="module" src="/_astro/Base.OLD.js"></script>'];
+
+  assert.deepEqual(plain(core.assetsToDelete(cached, current, saved, code)), ["/_astro/unused.OLD.js", "/_astro/only-unused.OLD.js"]);
+});
+
+test("what the site needs to open and isn't saved is listed", () => {
+  const current = list({ shell: ["/", "/about/", "/_astro/Base.NEW.css", "/_astro/client.A.js"] });
+
+  assert.deepEqual(plain(core.missingShell(current, ["/", "/_astro/Base.OLD.css", "/_astro/client.A.js"])), ["/about/", "/_astro/Base.NEW.css"]);
+});
+
 test("the semester's todo lists its pages first, then extras, then files, and leaves out what is saved", () => {
   const current = list({
     extras: ["/_astro/pdf.Abc.js"],

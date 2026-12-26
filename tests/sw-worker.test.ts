@@ -71,3 +71,54 @@ test("a server error shows the saved copy instead", async () => {
 
   assert.deepEqual(await phone.open(`${NOTE}/`), { at: `${NOTE}/`, text: "<h1>Lecture 1</h1>" });
 });
+
+/* ---------- After the site changes ---------- */
+
+const styled = (name: string, text: string) => `<link rel="stylesheet" href="/_astro/${name}.css"><script type="module" src="/_astro/${name}.js"></script><h1>${text}</h1>`;
+const shellOf = (name: string) => ["/", "/offline/", `/_astro/${name}.css`, `/_astro/${name}.js`, `/_astro/${name}-part.js`];
+
+const dressed = (name: string, note: string) =>
+  site({
+    "/offline.json": list({ shell: shellOf(name), assets: shellOf(name).slice(2), pages: { "/": pageEntry(name), "/offline/": pageEntry(name), [`${NOTE}/`]: pageEntry(name) } }),
+    "/": styled(name, "Home"),
+    [`${NOTE}/`]: styled(name, note),
+    [`/_astro/${name}.css`]: `.${name}{}`,
+    [`/_astro/${name}.js`]: `import"./${name}-part.js"`,
+    [`/_astro/${name}-part.js`]: "1",
+  });
+
+test("after the site's look changes, the new styles and scripts are saved with the next check", async () => {
+  const phone = startWorker(dressed("old", "Lecture 1"));
+  await phone.install();
+  phone.site = dressed("new", "Lecture 1");
+
+  await phone.ask("sync");
+  phone.online = false;
+
+  assert.equal((await phone.get("/_astro/new.css"))?.text, ".new{}");
+  assert.equal((await phone.get("/_astro/new-part.js"))?.text, "1");
+});
+
+test("a page saved before the change keeps its own styles and scripts, and what those load", async () => {
+  const phone = startWorker(dressed("old", "Lecture 1"));
+  await phone.install();
+  await phone.get(`${NOTE}/`);
+  phone.site = dressed("new", "Lecture 1");
+
+  await phone.ask("sync");
+  phone.online = false;
+
+  assert.match((await phone.get(`${NOTE}/`))!.text, /old\.css/);
+  assert.equal((await phone.get("/_astro/old.css"))?.text, ".old{}");
+  assert.equal((await phone.get("/_astro/old-part.js"))?.text, "1");
+});
+
+test("a check with nothing new asks the site for the list alone", async () => {
+  const phone = startWorker(dressed("old", "Lecture 1"));
+  await phone.install();
+  phone.asked.length = 0;
+
+  await phone.ask("sync");
+
+  assert.deepEqual(phone.asked, ["/offline.json"]);
+});

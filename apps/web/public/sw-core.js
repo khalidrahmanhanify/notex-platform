@@ -56,26 +56,41 @@
     return { remove, refresh, stale };
   }
 
-  /** Every /_astro/ address a page's HTML names. */
-  function assetsNamedIn(html) {
-    return html.match(/\/_astro\/[^"'\s),]+/g) ?? [];
+  /** Every /_astro/ address a page's HTML, or a style, names. */
+  function assetsNamedIn(text) {
+    return text.match(/\/_astro\/[^"'`\s),]+/g) ?? [];
+  }
+
+  /** Every /_astro/ address a script or style loads: named in full, or beside it ("./name.js"). */
+  function assetsLoadedBy(code) {
+    return [...assetsNamedIn(code), ...[...code.matchAll(/["'`]\.\/([^"'`\s]+)["'`]/g)].map(([, name]) => `/_astro/${name}`)];
   }
 
   /**
    * Which kept /_astro/ files can go. Never one a saved page still names
    * (a page saved before a change of look still needs its old styles
-   * offline). Otherwise: a file no longer in the site, or a picture no saved
-   * page shows (and not in the shell).
+   * offline), nor one that a kept script or style loads in turn (`code`: the
+   * kept scripts' and styles' text, by path). Otherwise: a file no longer in
+   * the site, or a picture no saved page shows (and not in the shell).
    */
-  function assetsToDelete(cached, list, savedPageHtml) {
+  function assetsToDelete(cached, list, savedPageHtml, code = {}) {
     const named = new Set(savedPageHtml.flatMap(assetsNamedIn));
     const built = new Set(list.assets);
     const shell = new Set(list.shell);
 
-    return cached.filter((path) => {
-      if (!path.startsWith("/_astro/") || named.has(path) || shell.has(path)) return false;
-      return !built.has(path) || pictureFamily(path) !== null;
-    });
+    const isNeeded = (path) => !path.startsWith("/_astro/") || named.has(path) || shell.has(path) || (built.has(path) && pictureFamily(path) === null);
+    const needed = new Set(cached.filter(isNeeded));
+
+    // (A Set's loop also visits what is added on the way.)
+    for (const path of needed) for (const loaded of assetsLoadedBy(code[path] ?? "")) needed.add(loaded);
+
+    return cached.filter((path) => !needed.has(path));
+  }
+
+  /** What the site needs to open at all and isn't saved (after the site changed, its styles and scripts have new names). */
+  function missingShell(list, savedPaths) {
+    const saved = new Set(savedPaths);
+    return list.shell.filter((path) => !saved.has(path));
   }
 
   /**
@@ -123,5 +138,5 @@
     }
   }
 
-  scope.NotexCore = { pagePath, pageKey, isPage, pictureFamily, planSync, assetsNamedIn, assetsToDelete, semesterTodo, withoutRedirect, saveSafely };
+  scope.NotexCore = { pagePath, pageKey, isPage, pictureFamily, planSync, assetsToDelete, missingShell, semesterTodo, withoutRedirect, saveSafely };
 })(self);

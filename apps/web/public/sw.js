@@ -32,7 +32,7 @@
 
 importScripts("/sw-core.js");
 
-const { pagePath, pageKey, isPage, pictureFamily, planSync, assetsToDelete, semesterTodo, withoutRedirect, saveSafely } = self.NotexCore;
+const { pagePath, pageKey, isPage, pictureFamily, planSync, assetsToDelete, missingShell, semesterTodo, withoutRedirect, saveSafely } = self.NotexCore;
 
 const VERSION = "v2";
 const PAGES = `notex-pages-${VERSION}`;
@@ -181,6 +181,33 @@ async function page(request, event) {
 
 /* ---------- The site's own files ---------- */
 
+const pathsIn = async (cache) => (await cache.keys()).map((key) => new URL(key.url).pathname);
+
+/** Saves what the site needs to open at all: its main pages, styles, scripts, fonts and icons. */
+async function saveShell(paths, list) {
+  const pages = await caches.open(PAGES);
+  const files = await caches.open(FILES);
+
+  await Promise.all(
+    paths.map(async (path) => {
+      try {
+        const response = await withoutRedirect(await fetch(path));
+        if (!response.ok) return;
+
+        if (isPage(path)) {
+          if (await saveSafely(() => pages.put(pageKey(new URL(path, self.location.origin).href), response))) {
+            await remember(path, "page", "opened", list);
+          }
+        } else {
+          await saveSafely(() => files.put(path, response));
+        }
+      } catch {
+        // Saved at the next check, or the next time it is used, instead.
+      }
+    }),
+  );
+}
+
 async function forever(request, event) {
   const cache = await caches.open(FILES);
   // Their names say what they hold, so a saved copy always answers (whatever the server said it varies by).
@@ -289,7 +316,11 @@ async function saved() {
   };
 }
 
-/** Reads the latest list; deletes what left the site (and pictures and old files nothing uses); reports what changed. */
+/**
+ * Reads the latest list; deletes what left the site (and pictures and old
+ * files nothing uses); saves the styles and scripts a change of the site gave
+ * new names, before any page that needs them; reports what changed.
+ */
 async function sync() {
   const list = await freshList();
   const items = await allItems();
@@ -313,11 +344,19 @@ async function sync() {
     keptPages.map(async (item) => (await (await pages.match(new URL(item.url, self.location.origin).href))?.text()) ?? ""),
   );
   const keys = await files.keys();
-  const doomed = new Set(assetsToDelete(keys.map((key) => new URL(key.url).pathname), list, html));
+  const pathOf = (key) => new URL(key.url).pathname;
+  const code = Object.fromEntries(
+    await Promise.all(
+      keys.filter((key) => /\.(m?js|css)$/.test(pathOf(key))).map(async (key) => [pathOf(key), (await (await files.match(key, { ignoreVary: true }))?.text()) ?? ""]),
+    ),
+  );
+  const doomed = new Set(assetsToDelete(keys.map(pathOf), list, html, code));
 
   for (const key of keys) {
-    if (doomed.has(new URL(key.url).pathname)) await files.delete(key);
+    if (doomed.has(pathOf(key))) await files.delete(key, { ignoreVary: true });
   }
+
+  await saveShell(missingShell(list, [...(await pathsIn(pages)), ...(await pathsIn(files))]), list);
 
   return { current: list.current, refresh: plan.refresh, stale: plan.stale };
 }
@@ -328,8 +367,7 @@ async function semester() {
   if (!list) return { semester: null, todo: [], todoBytes: 0, total: 0, saved: 0 };
 
   const items = await allItems();
-  const keys = await (await caches.open(FILES)).keys();
-  const have = [...items.filter((item) => !item.stale).map((item) => item.url), ...keys.map((key) => new URL(key.url).pathname)];
+  const have = [...items.filter((item) => !item.stale).map((item) => item.url), ...(await pathsIn(await caches.open(FILES)))];
 
   return { semester: list.current, ...semesterTodo(list, have) };
 }
@@ -358,28 +396,7 @@ self.addEventListener("install", (event) => {
         // No list yet: the main pages alone.
       }
 
-      const pages = await caches.open(PAGES);
-      const files = await caches.open(FILES);
-
-      await Promise.all(
-        (list?.shell ?? MAIN_PAGES).map(async (path) => {
-          try {
-            const response = await fetch(path);
-            if (!response.ok) return;
-
-            if (isPage(path)) {
-              if (await saveSafely(() => pages.put(pageKey(new URL(path, self.location.origin).href), response))) {
-                await remember(path, "page", "opened", list);
-              }
-            } else {
-              await saveSafely(() => files.put(path, response));
-            }
-          } catch {
-            // Saved the next time it is used instead.
-          }
-        }),
-      );
-
+      await saveShell(list?.shell ?? MAIN_PAGES, list);
       await self.skipWaiting();
     })(),
   );
