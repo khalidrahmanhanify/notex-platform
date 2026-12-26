@@ -3,6 +3,7 @@ import { brand, type BrandDrawing } from "@notex/design-tokens/brand.js";
 import { mountLogoMotion, wantsLogoMotion, type LogoMotion, type LogoVariant } from "@notex/design-tokens/logo-motion.js";
 import logoFile from "@notex/design-tokens/notex-logo.riv?url";
 import playerWasm from "@rive-app/canvas-lite/rive.wasm?url";
+import { blades, letters } from "./logo-pieces.ts";
 
 /* ---------- The app's own line icons ---------- */
 
@@ -37,7 +38,7 @@ export function Line({ name, className = "" }: { name: keyof typeof PATHS; class
 
 /* ---------- The brand (assets/branding, drawn from @notex/design-tokens/brand.js) ---------- */
 
-/** `intro`: the logo builds itself as its entrance. `idle: false`: completely still when left alone. */
+/** `intro`: the logo builds itself as its entrance, from the first moment. `idle: false`: completely still when left alone. */
 export interface Motion {
   intro?: boolean;
   idle?: boolean;
@@ -58,7 +59,18 @@ export function pulseLogo() {
   for (const logo of animated) logo.pulse();
 }
 
-/** Lays the animated logo (notex-logo.riv, logo-motion.js) over the still one inside; without motion, or if it can't start, the still one stays. */
+/** How long the entrance takes (controls.css), and a little rest after it. */
+const ENTRANCE = 1200;
+
+/**
+ * Lays the animated logo (notex-logo.riv, logo-motion.js) over the still one
+ * inside; without motion, or if it can't start, the still one stays.
+ *
+ * With `intro` the still logo makes the entrance itself (BrandDrawing), and
+ * the file is loaded after it. The file's own build-up is never shown here:
+ * it can only follow Rive's splash screen, a black box for about 2.3 s, so it
+ * plays unseen and the canvas takes over once it is at rest, as on the website.
+ */
 function Animated({ variant, motion, children }: { variant: LogoVariant; motion: Motion; children: React.ReactNode }) {
   const host = useRef<HTMLSpanElement>(null);
   const { intro = false, idle = true } = motion;
@@ -66,19 +78,21 @@ function Animated({ variant, motion, children }: { variant: LogoVariant; motion:
   useEffect(() => {
     if (!host.current || !wantsLogoMotion()) return;
 
+    const over = host.current;
     const loading = new AbortController();
     let logo: LogoMotion | null = null;
     const theme = new MutationObserver(() => logo?.syncColors());
 
-    mountLogoMotion(host.current, {
-      variant,
-      src: logoFile,
-      wasmUrl: playerWasm,
-      runtime: () => import("@rive-app/canvas-lite"),
-      intro,
-      idle,
-      signal: loading.signal,
-    }).then((started) => {
+    const start = async () => {
+      const started = await mountLogoMotion(over, {
+        variant,
+        src: logoFile,
+        wasmUrl: playerWasm,
+        runtime: () => import("@rive-app/canvas-lite"),
+        idle,
+        signal: loading.signal,
+      });
+
       if (!started) return;
       if (loading.signal.aborted) return started.destroy();
 
@@ -86,9 +100,12 @@ function Animated({ variant, motion, children }: { variant: LogoVariant; motion:
       animated.add(started);
       if (working) started.busy(true);
       theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    });
+    };
+
+    const waiting = setTimeout(start, intro ? ENTRANCE : 0);
 
     return () => {
+      clearTimeout(waiting);
       loading.abort();
       theme.disconnect();
       if (!logo) return;
@@ -104,12 +121,23 @@ function Animated({ variant, motion, children }: { variant: LogoVariant; motion:
   );
 }
 
-function BrandDrawing({ drawing, height, label }: { drawing: BrandDrawing; height: number; label?: string }) {
+/** A piece of the logo that makes its own entrance: the way it moves, and its turn among its kind. */
+function Piece({ move, turn = 0, children }: { move: "top" | "bottom" | "wing" | "letter" | "small-letter"; turn?: number; children: React.ReactNode }) {
+  return (
+    <g className={`logo-in logo-in-${move}`} style={{ "--turn": turn } as React.CSSProperties}>
+      {children}
+    </g>
+  );
+}
+
+/** `entrance`: the drawing comes in piece by piece when it first appears. At rest the two are the same picture. */
+function BrandDrawing({ drawing, height, label, entrance = false }: { drawing: BrandDrawing; height: number; label?: string; entrance?: boolean }) {
   const [, , w, h] = drawing.viewBox.split(" ").map(Number);
+  const mark = { fill: "var(--brand-mark)", fillRule: "evenodd", transform: drawing.mark.transform || undefined } as const;
 
   return (
     <svg
-      className="brand-logo flex-none"
+      className={`brand-logo flex-none ${entrance ? "overflow-visible" : ""}`}
       viewBox={drawing.viewBox}
       height={height}
       width={Math.round((height * w) / h)}
@@ -118,23 +146,33 @@ function BrandDrawing({ drawing, height, label }: { drawing: BrandDrawing; heigh
       aria-hidden={label ? undefined : true}
     >
       {/* The X in the brand violet (--brand-mark); the letters in the text colour. */}
-      <path fill="var(--brand-mark)" fillRule="evenodd" d={drawing.mark.d} transform={drawing.mark.transform || undefined} />
-      {drawing.word.map((part, at) => (
-        <path key={at} fill="currentColor" fillRule="evenodd" d={part.d} transform={part.transform || undefined} />
-      ))}
+      {entrance
+        ? Object.entries(blades(drawing.mark.d)).map(([name, d]) => (
+            <Piece key={name} move={name as "top" | "bottom" | "wing"}>
+              <path {...mark} d={d} />
+            </Piece>
+          ))
+        : <path {...mark} d={drawing.mark.d} />}
+      {drawing.word.map((part, word) =>
+        (entrance ? letters(part.d) : [part.d]).map((d, at) => {
+          const letter = <path key={`${word}-${at}`} fill="currentColor" fillRule="evenodd" d={d} transform={part.transform || undefined} />;
+          // "NoteX", then "Studio", more quietly.
+          return entrance ? <Piece key={`${word}-${at}`} move={word === 0 ? "letter" : "small-letter"} turn={at}>{letter}</Piece> : letter;
+        }),
+      )}
     </svg>
   );
 }
 
 /** The NoteX X alone: for small places. `motion` animates it. */
 export function Logo({ size = 28, motion }: { size?: number; motion?: Motion }) {
-  const drawing = <BrandDrawing drawing={brand.symbol} height={Math.round((size * 279) / 351)} />;
+  const drawing = <BrandDrawing drawing={brand.symbol} height={Math.round((size * 279) / 351)} entrance={motion?.intro} />;
   return motion ? <Animated variant="symbol" motion={motion}>{drawing}</Animated> : drawing;
 }
 
 /** "NoteX Studio", the app's name as the brand kit draws it. `motion` animates it. */
 export function StudioWordmark({ height = 26, motion }: { height?: number; motion?: Motion }) {
-  const drawing = <BrandDrawing drawing={brand.studioWordmark} height={height} label="NoteX Studio" />;
+  const drawing = <BrandDrawing drawing={brand.studioWordmark} height={height} label="NoteX Studio" entrance={motion?.intro} />;
   return motion ? <Animated variant="studioWordmark" motion={motion}>{drawing}</Animated> : drawing;
 }
 

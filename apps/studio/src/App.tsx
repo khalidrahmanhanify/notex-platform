@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, isDesktop, type Overview, type PublishStatus, type Semester, type Subject } from "./api.ts";
+import { api, isDesktop, rememberTheme, type Overview, type PublishStatus, type Semester, type Subject } from "./api.ts";
 import { Line, Logo, pulseLogo, setLogoWorking, StudioWordmark, SubjectIcon } from "./icons.tsx";
 import { LEAVE_NOTE, NoteEditor, Notes } from "./notes.tsx";
 import { ColourPicker, CoverPicker, IconPicker } from "./pickers.tsx";
@@ -160,6 +160,7 @@ function Studio() {
 
     document.documentElement.dataset.theme = next;
     localStorage.setItem("theme", next);
+    rememberTheme();
   };
 
   if (!workspace) return null;

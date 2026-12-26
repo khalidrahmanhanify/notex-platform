@@ -1,6 +1,6 @@
 /**
  * How the screens reach the library. In the desktop app that is the preload
- * script's three functions; in a browser while developing, the dev server
+ * script's four functions; in a browser while developing, the dev server
  * answers the same requests (see vite.config.ts). The screens can't tell the
  * difference, and don't need to.
  */
@@ -15,6 +15,7 @@ export type Subject = Overview["subjects"][number];
 interface Bridge {
   workspace(): Promise<{ path: string | null; name: string | null }>;
   chooseWorkspace(): Promise<{ chosen: boolean; valid: boolean; reason: string }>;
+  theme(theme: string): void;
   call(method: string, args: unknown[]): Promise<{ ok: boolean; value?: unknown; error?: string }>;
 }
 
@@ -22,6 +23,9 @@ const desktop = (window as unknown as { notexStudio?: Bridge }).notexStudio;
 
 /** Whether this is the desktop app (true) or a browser during development. */
 export const isDesktop = Boolean(desktop);
+
+/** Tells the app which colours are on, so the window opens in them next time. */
+export const rememberTheme = () => desktop?.theme(document.documentElement.dataset.theme ?? "light");
 
 async function call<T>(method: string, ...args: unknown[]): Promise<T> {
   const reply = desktop

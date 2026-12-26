@@ -4,14 +4,15 @@
  * The window it opens is locked down (no Node, isolated, sandboxed) and can
  * ask for exactly two kinds of thing through the preload script: a named
  * library operation (see services/library.ts, and services/publish.ts for
- * sending changes to GitHub), or a workspace action (choose a folder).
+ * sending changes to GitHub), or a workspace action (choose a folder). It can
+ * also say which of the two themes is on.
  * Nothing the window sends is ever used as a path.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, shell } from "electron";
 import { CHANGING_METHODS, coverFile, handle, inspectWorkspace, noteImageFile, Problem } from "./services/library.ts";
 import { handlePublish, PUBLISH_METHODS, Publisher } from "./services/publish.ts";
 
@@ -30,6 +31,8 @@ interface Settings {
   workspace?: string;
   /** Send changes to GitHub without asking. On unless turned off. */
   autoPublish?: boolean;
+  /** The colours Studio had last, so the window opens in them. */
+  theme?: "dark" | "light";
 }
 
 function readSettings(): Settings {
@@ -82,8 +85,8 @@ function createWindow() {
     minWidth: 860,
     minHeight: 560,
     show: !smoke,
-    // The brand kit's dark background, so the window never flashes another colour while it opens.
-    backgroundColor: "#1e1e1e",
+    // The page's own background (--bg in ui.css), so the window doesn't change colour as it opens.
+    backgroundColor: (readSettings().theme ?? (nativeTheme.shouldUseDarkColors ? "dark" : "light")) === "dark" ? "#1e1e1e" : "#ffffff",
     title: "NoteX Studio",
     autoHideMenuBar: true,
     webPreferences: {
@@ -142,10 +145,30 @@ function createWindow() {
 
 /* ---------- What the window may ask for ---------- */
 
+/**
+ * The library, read while Windows is still starting the window's process
+ * (most of the wait when Studio opens), so it is there the moment the window
+ * asks. For its first request only: after that, the library is read afresh.
+ */
+let readAhead: { value: unknown } | null = null;
+
+function readLibraryAhead() {
+  try {
+    if (workspace) readAhead = { value: handle(workspace, "overview", []) };
+  } catch {
+    // The window asks for itself, and says what is wrong.
+  }
+}
+
 ipcMain.handle("notex:workspace", () => ({
   path: workspace,
   name: workspace ? path.basename(workspace) : null,
 }));
+
+ipcMain.on("notex:theme", (_event, theme: unknown) => {
+  const settings = readSettings();
+  if ((theme === "dark" || theme === "light") && settings.theme !== theme) writeSettings({ ...settings, theme });
+});
 
 ipcMain.handle("notex:choose-workspace", async () => {
   const result = await dialog.showOpenDialog({
@@ -168,7 +191,10 @@ ipcMain.handle("notex:call", async (_event, method: unknown, args: unknown) => {
       return { ok: true, value: await handlePublish(publisher, method, args) };
     }
 
-    const value = handle(workspace, method, args);
+    const ready = method === "overview" ? readAhead : null;
+    readAhead = null;
+
+    const value = ready ? ready.value : handle(workspace, method, args);
 
     // Something changed: it goes to GitHub shortly (see services/publish.ts).
     if (CHANGING_METHODS.has(method)) publisher?.changed();
@@ -221,6 +247,7 @@ app.whenReady().then(() => {
   if (remembered && existsSync(remembered)) openWorkspace(remembered);
 
   createWindow();
+  setTimeout(readLibraryAhead, 0);
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
