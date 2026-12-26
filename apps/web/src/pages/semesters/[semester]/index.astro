@@ -60,16 +60,19 @@ const facts = [
             return (
               <li>
                 <a href={subjectHref(subject)} class="card flex h-full flex-col overflow-hidden">
-                  {/* One shape for every cover, whatever the picture's own: it lies over the
-                      box, or a tall one would push the box (and its row of cards) open. */}
-                  <div class="relative aspect-[2/1] border-b border-line bg-surface-2">
+                  {/* One shape for every cover, whatever the picture's own: cut to it when the
+                      site is built. (A height given by a class does nothing here: Astro's own
+                      styles for pictures say "height: auto".) */}
+                  <div class="aspect-[2/1] overflow-hidden border-b border-line bg-surface-2">
                     <Image
                       src={subject.cover}
                       alt=""
                       width={520}
+                      height={260}
+                      fit="cover"
                       format="avif"
                       loading={index < 6 ? "eager" : "lazy"}
-                      class="absolute inset-0 size-full object-cover"
+                      class="w-full"
                     />
                   </div>
                   <div class="flex flex-1 flex-col gap-1 p-4">
