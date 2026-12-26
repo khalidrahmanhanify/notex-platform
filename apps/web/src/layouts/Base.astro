@@ -463,10 +463,12 @@ const parent = crumbs.at(-1);
   start();
   quiet.addEventListener("change", () => (quiet.matches ? stop() : start()));
 
-  // A new page: forget any glide still under way (the router has already put
-  // the new page where it belongs) and measure the new page's height.
+  // A new page: measure its height, then forget any glide still under way (the
+  // router has already put the new page where it belongs). In that order: Lenis
+  // won't go further than the page it last measured, so the other way round
+  // the browser's Back landed at the previous page's height, not where you were.
   document.addEventListener("astro:after-swap", () => {
-    lenis?.scrollTo(scrollY, { immediate: true, force: true });
     lenis?.resize();
+    lenis?.scrollTo(scrollY, { immediate: true, force: true });
   });
 </script>

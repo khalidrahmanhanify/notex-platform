@@ -15,8 +15,8 @@ export const SCROLLBARS = {
     theme: "os-theme-notex",
     autoHide: "move",
     autoHideDelay: 900,
-    // Seen once when something opens, so it's clear that it scrolls.
-    autoHideSuspend: true,
+    // Shown when something opens only if the pointer is over it: no bar stays on for good.
+    autoHideSuspend: false,
     clickScroll: true,
   },
 };
