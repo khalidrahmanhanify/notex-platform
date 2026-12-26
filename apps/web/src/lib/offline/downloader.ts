@@ -34,9 +34,12 @@ const STOPPED = "notex-semester-stopped";
 const MARGIN = 25 * 1024 * 1024;
 
 let last: Progress = { state: "idle", semester: null, saved: 0, total: 0, todoBytes: 0 };
+/** The download going on, from the moment it is started: there is never a second. */
 let running: { trigger: "auto" | "button"; stop: boolean; full: boolean } | null = null;
 /** A download the person asked for that is waiting for the connection to come back. */
 let waiting: "button" | null = null;
+/** Saved pages and files have been renewed (lib/offline/page.ts): only then does it start by itself, or both would fetch the same things. */
+let renewed = false;
 
 export const progress = () => last;
 
@@ -84,17 +87,27 @@ export async function startSemesterDownload(trigger: "auto" | "button") {
     try {
       localStorage.removeItem(STOPPED);
     } catch {}
-    if (running) running.trigger = "button";
+    if (running) Object.assign(running, { trigger, stop: false });
   }
   if (running) return;
 
-  const state = await semester();
-  if (!state?.semester) return;
-  if (trigger === "auto" && stoppedFor() === state.semester) return announce(describe(state, "idle"));
-  if (state.todo.length === 0) return announce(describe(state, "done"));
-
+  // Taken before anything is waited for, so a second start (a double tap, the connection changing) sees it.
   const run = { trigger, stop: false, full: false };
   running = run;
+
+  try {
+    await download(run);
+  } finally {
+    running = null;
+  }
+}
+
+async function download(run: NonNullable<typeof running>) {
+  const state = await semester();
+  if (!state?.semester) return;
+  if (run.trigger === "auto" && stoppedFor() === state.semester) return announce(describe(state, "idle"));
+  if (state.todo.length === 0) return announce(describe(state, "done"));
+
   waiting = null;
   navigator.storage?.persist?.().catch(() => {});
   announce(describe(state, "saving"));
@@ -102,7 +115,6 @@ export async function startSemesterDownload(trigger: "auto" | "button") {
   const shouldPause = () => run.stop || run.full || network() === "offline" || (run.trigger === "auto" && network() !== "wifi");
   const result = await runQueue(state.todo, saveOne, shouldPause, (done) => announce({ state: "saving", saved: state.saved + done }));
 
-  running = null;
   if (result === "paused" && run.trigger === "button" && !run.stop && !run.full) waiting = "button";
 
   // The last picture is still being written for a moment after it arrives: look again before saying what's left.
@@ -126,10 +138,13 @@ export function stopSemesterDownload() {
 
 /** In the installed app, on Wi-Fi: start by itself (after the list has been renewed: lib/offline/page.ts). */
 function maybeStart() {
-  if (!isInstalled() || running) return;
+  if (!renewed || !isInstalled() || running) return;
   if (waiting === "button" && network() !== "offline") return void startSemesterDownload("button");
   if (network() === "wifi") startSemesterDownload("auto");
 }
 
-document.addEventListener("notex:renewed", maybeStart);
+document.addEventListener("notex:renewed", () => {
+  renewed = true;
+  maybeStart();
+});
 onNetworkChange(maybeStart);
