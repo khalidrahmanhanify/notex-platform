@@ -32,7 +32,7 @@ the two is changed (docs/DEPLOYMENT.md, step 2).
 | Content engine: read, validate (`packages/content-engine`) | Done |
 | Migration of all old content (`scripts/migration`) | Done, verified: 4 semesters, 19 subjects, 130 notes, 244 documents |
 | Public website (`apps/web`) | Done: see "The website" below |
-| Tests (`tests/`) | Schema, engine, the editor round trip of every note, and publishing (local test repositories) |
+| Tests (`tests/`) | Schema, engine, the editor round trip of every note, publishing (local test repositories), and the offline app (the real service worker on a pretend phone) |
 | Note PDFs (`scripts/build/pdfs.ts`) | **Done (2026-12-12, redone 2026-12-21):** "Download PDF" opens a dialog (A4 or A5, normal or large text) and downloads that version, made at build time in a Notion-like layout with only the page number; see "PDFs" below |
 | Slow networks / offline app | **Done (2026-12-21):** installable (Install button; the steps on iPhone); works with no connection: pages, pictures and PDFs saved once opened, the current semester saved whole on Wi-Fi (a button elsewhere), renewed when the site changes; see "The offline app" below. **Not yet tried on a real phone.** |
 | **NoteX Studio** (`apps/studio`, the Electron desktop app) | **Usable, not complete.** Opens a library; dashboard; semesters and subjects (create, edit, reorder, delete to trash) with the icon library, custom icons, colours and covers; **notes: a rich editor with a `/` menu (TipTap, Markdown stored, every note round-trip tested) plus a plain Markdown view, pictures, recovery of unsaved text and conflict detection.** **slides, files and videos per subject** (import by drag and drop, rename, date, reorder, remove). **Publishes by itself: every change goes to GitHub a few seconds later (2026-12-11).** **Windows installer: `npm run dist`.** No media library or calendar yet. |
@@ -210,7 +210,8 @@ scripts/
   should show the images … the notes and the pdfs … use db on the phone";
   the decisions are in `docs/superpowers/specs/2026-12-21-offline-app-design.md`):
   - **The worker:** `public/sw.js`, its rules in `public/sw-core.js` (tested by
-    `tests/sw-core.test.ts`), registered from `Base.astro` on the built site
+    `tests/sw-core.test.ts`; the worker itself by `tests/sw-worker.test.ts`, run
+    in Node by `tests/helpers/worker.ts`), registered from `Base.astro` on the built site
     only (not on `localhost`). Pages network-first, with the saved copy if
     the network hasn't answered in 3.5 s, and offline; `/offline/` for pages
     never opened. `/_astro/*` saved forever (offline, any saved width of a
@@ -218,25 +219,46 @@ scripts/
     come back with `Vary: Origin`). Slides, files and note PDFs (`/materials`,
     `/pdf`) saved in **IndexedDB** (database `notex`: `blobs` and `items`)
     once opened. Pagefind stale-while-revalidate. Never `/.netlify/*`, and
-    only real page requests get a page. Bump `VERSION` to drop every saved copy.
+    only real page requests get a page. Bump `VERSION` to drop every saved page
+    and `/_astro` file: those pages then don't count as saved, and the installed
+    app fetches them again at the next opening. Slides, files and PDFs (in
+    IndexedDB) stay; each is replaced when its fingerprint changes.
+  - **Redirects** (2026-12-26; the live site had the bug): lists link to notes
+    without the last `/`, Netlify answers with a 301, and a browser refuses to
+    open a page with an answer marked `redirected` (`ERR_FAILED`). So nothing
+    redirected is saved or given as it is (`withoutRedirect` in `sw-core.js`), and
+    a redirect from the network (`opaqueredirect`) counts as an answer.
+    **`preview:web` does not redirect like Netlify**: it hides this bug.
+  - **Background saves** carry the header `X-NoteX-Save` (the reason). The worker
+    waits for the site however slow it is, never settles for the saved copy,
+    and answers only once the thing is saved (or with an error).
   - **The list:** `scripts/build/offline-list.ts` writes `dist/offline.json`
     after the PDFs: every page and file with a fingerprint, size and semester,
     each page's pictures in all their widths, the `current` semester, the
     `shell` (main pages, styles, scripts, Latin and Arabic fonts: saved on the
     first visit) and `extras` (PDF.js, KaTeX fonts: saved with the semester).
     Every saved thing is recorded with its fingerprint and why it was saved
-    (`opened`, `semester`). Once per opening the page calls `/__notex/sync`:
+    (`opened`, `semester`); a file's fingerprint is worked out from the bytes
+    saved, and files are fetched with `cache: "no-cache"` (Netlify lets the
+    browser keep them for a day). Once per opening the page calls `/__notex/sync`:
     what left the site, or was saved only for a semester no longer current,
-    is deleted, and so are old `/_astro` files no saved page names; the
-    installed app fetches changed pages again (changed PDFs on Wi-Fi).
+    is deleted, and so are old `/_astro` files that no saved page names and no
+    kept script or style loads; missing `shell` files are saved (a deploy gives
+    styles and scripts new names); the installed app then fetches changed pages
+    again with their pictures (changed PDFs on Wi-Fi), one at a time
+    (`renew.ts`, `save-page.ts`).
   - **The page side** (`src/lib/offline/`): `page.ts` on every page (renew;
     every picture of the page being read saved, not only those scrolled to;
-    the note's A4 PDF on Wi-Fi; offline, rows and cards not saved are dimmed,
-    say "Needs a connection" and can't be pressed). `downloader.ts` (the
+    the very first page someone opens, which loads before the worker is there,
+    saved once it is (`controllerchange`); the note's A4 PDF on Wi-Fi;
+    offline, rows and cards not saved are dimmed, say "Needs a connection" and
+    can't be pressed). `downloader.ts` (the
     installed app saves the **current semester** whole: by itself on Wi-Fi,
     elsewhere through "Download for offline · N MB" on that semester's page,
     `components/OfflineSemester.astro`; "Stop" stops it for good until the
-    button is pressed; only while the app is open). `connection.ts` (only
+    button is pressed; only while the app is open; never two at once, and by
+    itself only after the renewing is done; a page counts as saved only with
+    its pictures). `connection.ts` (only
     Chrome on Android says Wi-Fi; anything it can't tell counts as mobile
     data). `bridge.ts` (the worker's `/__notex/saved`, `/sync`, `/semester`).
   - **Install:** `components/InstallApp.astro` and `lib/install.ts`: an icon
@@ -245,13 +267,19 @@ scripts/
     with the steps (Apple gives websites no prompt).
   - **PDF viewer:** `components/PdfViewer.astro` and `lib/pdf-viewer.ts`
     (PDF.js 6, `pdfjs-dist`, loaded the first time a PDF is opened; PDF.js 6
-    releases a document through its loading task). Slides and files open in
+    releases a document through its loading task). It uses PDF.js's
+    `legacy/build`, which works from about Chrome 119 and iOS 17.4 (the usual
+    build needs the newest browsers only); where it can't start, or takes over
+    15 s to, a plain "Open the file" link is offered. Pages far from the screen
+    are released. Slides and files open in
     it, full screen, never by leaving the page: an app on an iPhone's home
     screen has no Back, and Android's downloader goes around the offline app.
     PowerPoint files still download.
   - **Testing it:** the in-app browser pane refuses service workers (the live
     site's too). Test in Edge through `playwright-core` (`context.setOffline`)
-    against `preview:web` at `http://127.0.0.1:4321`. Pretend with
+    against `preview:web` at `http://127.0.0.1:4321`, or better a small server
+    over `dist` that sends a page address without its last `/` to the one with
+    it (301) and sends `netlify.toml`'s cache headers. Pretend with
     `localStorage`: `notex-net` = `offline` | `wifi` | `cellular` |
     `unknown`, `notex-installed` = `"1"`, `notex-device` = `"ios"`. Not yet
     tried on a real phone.

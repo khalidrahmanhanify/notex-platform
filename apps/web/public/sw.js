@@ -17,9 +17,10 @@
  *
  * The list of everything (/offline.json, made by scripts/build/offline-list.ts)
  * says what each thing's fingerprint is. Each saved thing is recorded with
- * the fingerprint it had (a file's is worked out from the bytes saved), why it was saved ("opened", or "semester": saved
- * with the current semester) and its semester, so /__notex/sync can delete
- * what left the site, and report what changed.
+ * the fingerprint it had (a file's is worked out from the bytes saved), why it
+ * was saved ("opened", or "semester": saved with the current semester) and
+ * its semester, so /__notex/sync can delete what left the site, and report
+ * what changed.
  *
  * The page asks things of the worker at three addresses that never reach
  * the network: /__notex/saved, /__notex/sync and /__notex/semester
