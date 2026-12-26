@@ -3,9 +3,9 @@
  *
  * - Once each time NoteX is opened, it asks the worker to read the latest
  *   list of everything: what left the site is deleted from the device. In
- *   the installed app, changed pages are fetched again (on any connection:
- *   they are small), changed PDFs only on Wi-Fi, and the browser is asked to
- *   keep NoteX's storage.
+ *   the installed app, changed pages are fetched again with their pictures (on
+ *   any connection: they are small), changed PDFs only on Wi-Fi, one thing at
+ *   a time (renew.ts), and the browser is asked to keep NoteX's storage.
  * - Every picture of the page being read is saved, including those further
  *   down that haven't been scrolled to.
  * - On Wi-Fi, opening a note also saves its usual (A4) PDF.
@@ -13,8 +13,10 @@
  *   "Needs a connection", and can't be pressed.
  */
 
-import { controlled, save, saved, sync } from "./bridge";
-import { isInstalled, network, onNetworkChange } from "./connection";
+import { controlled, save, saved, sync } from "./bridge.ts";
+import { isInstalled, network, onNetworkChange } from "./connection.ts";
+import { renewSaved } from "./renew.ts";
+import { saveFile, savePage } from "./save-page.ts";
 
 const SYNCED = "notex-synced";
 
@@ -31,8 +33,11 @@ async function renew() {
 
   navigator.storage?.persist?.().catch(() => {});
 
-  for (const address of result.refresh) await save(address, "renew");
-  if (network() === "wifi") for (const address of result.stale) await save(address, "renew");
+  await renewSaved(result, {
+    savePage: (address) => savePage(address, "renew"),
+    saveFile: (address) => saveFile(address, "renew"),
+    filesToo: () => network() === "wifi",
+  });
 }
 
 let renewedOnce = false;

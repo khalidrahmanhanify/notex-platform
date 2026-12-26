@@ -122,3 +122,47 @@ test("a check with nothing new asks the site for the list alone", async () => {
 
   assert.deepEqual(phone.asked, ["/offline.json"]);
 });
+
+/* ---------- Saving in the background ---------- */
+
+test("a page being renewed waits for the site's answer, however slow, and is saved when it is given", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  await phone.get(`${NOTE}/`);
+  phone.site[`${NOTE}/`] = { body: "<h1>Lecture 1, corrected</h1>", delay: 3700 };
+
+  assert.equal((await phone.get(`${NOTE}/`, { save: "renew" }))?.text, "<h1>Lecture 1, corrected</h1>");
+  phone.online = false;
+  assert.equal((await phone.get(`${NOTE}/`))?.text, "<h1>Lecture 1, corrected</h1>");
+});
+
+test("a page that couldn't be renewed says so, and its saved copy stays", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  await phone.get(`${NOTE}/`);
+  phone.online = false;
+
+  assert.equal((await phone.get(`${NOTE}/`, { save: "renew" }))?.ok, false);
+  assert.equal((await phone.get(`${NOTE}/`))?.text, "<h1>Lecture 1</h1>");
+});
+
+test("a file saved in the background is saved before the worker answers", async () => {
+  const phone = startWorker(site({ "/offline.json": list({ files: { [PDF]: fileEntry("slides") } }), [PDF]: { body: "slides", delay: 20 } }));
+  await phone.install();
+
+  const { given } = await phone.dispatch("fetch", { request: phone.request(PDF, { save: "semester" }) });
+
+  assert.equal(given?.ok, true);
+  assert.deepEqual((await phone.ask("semester")).todo, []);
+});
+
+test("a file that can't be stored says so", async () => {
+  const phone = startWorker(site({ [PDF]: { body: "slides" } }));
+  await phone.install();
+  phone.stores.blobs.set = () => {
+    throw new DOMException("full", "QuotaExceededError");
+  };
+
+  assert.equal((await phone.get(PDF, { save: "semester" }))?.ok, false);
+  assert.equal((await phone.get(PDF))?.text, "slides");
+});

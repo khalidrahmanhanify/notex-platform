@@ -154,6 +154,15 @@ test("the semester's todo lists its pages first, then extras, then files, and le
   assert.equal(todo.saved, 1);
 });
 
+test("a page counts as saved only once every picture it shows is, at any width", () => {
+  const pictures = [["/_astro/a.X_1.webp", "/_astro/a.X_2.webp"], ["/_astro/b.Y_1.webp", "/_astro/b.Y_2.webp"]];
+  const current = list({ pages: { "/semesters/semester-4/os/lecture-1/": { ...pageEntry("1"), pictures } } });
+  const page = "/semesters/semester-4/os/lecture-1/";
+
+  assert.deepEqual(plain(core.semesterTodo(current, [page, "/_astro/a.X_2.webp"]).todo), [page]);
+  assert.deepEqual(plain(core.semesterTodo(current, [page, "/_astro/a.X_2.webp", "/_astro/b.Y_1.webp"]).todo), []);
+});
+
 test("a store that fails reports false instead of throwing", async () => {
   assert.equal(await core.saveSafely(() => Promise.reject(new DOMException("full", "QuotaExceededError"))), false);
   assert.equal(await core.saveSafely(() => Promise.resolve()), true);

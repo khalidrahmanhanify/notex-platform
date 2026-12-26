@@ -24,7 +24,9 @@
  * The page asks things of the worker at three addresses that never reach
  * the network: /__notex/saved, /__notex/sync and /__notex/semester
  * (apps/web/src/lib/offline/bridge.ts). A request carrying the header
- * `X-NoteX-Save: semester` is saved as part of the current semester.
+ * `X-NoteX-Save` (its value is the reason) is a save the page asks for in the
+ * background: it waits for the site, however slow, never settles for the copy
+ * already there, and is answered once it is saved, or with an error.
  *
  * The rules themselves are in sw-core.js (tested: tests/sw-core.test.ts).
  * Registered by Base.astro, on the published site only.
@@ -115,6 +117,10 @@ function reasonOf(request) {
   return reason === "semester" || reason === "renew" ? reason : "opened";
 }
 
+/** A save the page asks for in the background, not something shown to the person. */
+const isSaving = (request) => request.headers.has("X-NoteX-Save");
+const notSaved = (status) => new Response("Not saved", { status, headers: { "Content-Type": "text/plain" } });
+
 /** A prefetch (a link pointed at) is not an opening: it isn't saved. */
 const isPrefetch = (request) => /prefetch/i.test(request.headers.get("Sec-Purpose") ?? request.headers.get("Purpose") ?? "");
 
@@ -138,19 +144,35 @@ async function remember(url, kind, reason, list) {
 
 /* ---------- Pages ---------- */
 
+const isWholePage = (response) => response.status === 200 && response.type === "basic" && (response.headers.get("content-type") ?? "").includes("text/html");
+
+async function keepPage(request, response) {
+  const cache = await caches.open(PAGES);
+  const saved = await saveSafely(async () => cache.put(pageKey(request.url), await withoutRedirect(response)));
+
+  return saved && remember(pagePath(request.url), "page", reasonOf(request));
+}
+
+async function savePage(request) {
+  try {
+    const response = await fetch(request);
+    if (!isWholePage(response)) return notSaved(502);
+
+    const copy = response.clone();
+    return (await keepPage(request, copy)) ? response : notSaved(507);
+  } catch {
+    return notSaved(504);
+  }
+}
+
 async function page(request, event) {
+  if (isSaving(request)) return savePage(request);
+
   const cache = await caches.open(PAGES);
   const key = pageKey(request.url);
-  const path = pagePath(request.url);
-  const save = !isPrefetch(request);
 
   const fromNetwork = fetch(request).then((response) => {
-    if (save && response.ok && response.type === "basic" && (response.headers.get("content-type") ?? "").includes("text/html")) {
-      const copy = response.clone();
-      event.waitUntil(
-        saveSafely(async () => cache.put(key, await withoutRedirect(copy))).then((saved) => (saved ? remember(path, "page", reasonOf(request)) : false)),
-      );
-    }
+    if (!isPrefetch(request) && isWholePage(response)) event.waitUntil(keepPage(request, response.clone()));
     return response;
   });
 
@@ -250,6 +272,14 @@ async function shellFile(request) {
 const fileResponse = (data, type) =>
   new Response(data, { headers: { "Content-Type": type, "Content-Length": String(data.byteLength) } });
 
+/** Saves a file once it has arrived whole. */
+async function keepFile(path, response, reason) {
+  const data = await response.arrayBuffer();
+  const type = response.headers.get("content-type") ?? "application/octet-stream";
+
+  return (await saveSafely(() => putBlob({ url: path, data, type }))) && remember(path, "file", reason);
+}
+
 async function file(request, event) {
   const path = new URL(request.url).pathname;
   const reason = reasonOf(request);
@@ -257,25 +287,20 @@ async function file(request, event) {
 
   if (record && !item?.stale) {
     if (reason === "opened" && item?.reason !== "opened") event.waitUntil(remember(path, "file", "opened"));
-    return fileResponse(record.data, record.type);
+    return isSaving(request) ? new Response(null, { status: 204 }) : fileResponse(record.data, record.type);
   }
 
   try {
     const response = await fetch(request);
     if (!response.ok) return response;
 
-    // The page gets the file as it arrives; a copy is saved once it is whole.
-    const copy = response.clone();
-    event.waitUntil(
-      (async () => {
-        const data = await copy.arrayBuffer();
-        const type = copy.headers.get("content-type") ?? "application/octet-stream";
-        if (await saveSafely(() => putBlob({ url: path, data, type }))) await remember(path, "file", reason);
-      })().catch(() => {}),
-    );
+    if (isSaving(request)) return (await keepFile(path, response, reason)) ? new Response(null, { status: 204 }) : notSaved(507);
 
+    // The page gets the file as it arrives; a copy is saved once it is whole.
+    event.waitUntil(keepFile(path, response.clone(), reason).catch(() => {}));
     return response;
   } catch {
+    if (isSaving(request)) return notSaved(504);
     // Offline: an outdated copy is better than none.
     if (record) return fileResponse(record.data, record.type);
     return new Response("Needs a connection", { status: 504, headers: { "Content-Type": "text/plain" } });

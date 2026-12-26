@@ -16,9 +16,10 @@
  * Progress is announced as the event "notex:offline-progress" on document.
  */
 
-import { save, semester, type SemesterState } from "./bridge";
-import { isInstalled, network, onNetworkChange } from "./connection";
-import { runQueue } from "./queue";
+import { semester, type SemesterState } from "./bridge.ts";
+import { isInstalled, network, onNetworkChange } from "./connection.ts";
+import { runQueue } from "./queue.ts";
+import { saveFile, savePage } from "./save-page.ts";
 
 export interface Progress {
   state: "idle" | "saving" | "done";
@@ -69,42 +70,13 @@ async function roomLeft() {
   }
 }
 
-/** A page, then every picture it shows, each at the width this screen would use. */
-async function savePage(address: string) {
-  const response = await save(address, "semester");
-  if (!response) return false;
-
-  const page = new DOMParser().parseFromString(await response.text(), "text/html");
-  const pictures = [...page.querySelectorAll("main img")].filter((image) => (image.getAttribute("src") ?? "").startsWith("/_astro/"));
-
-  await Promise.all(
-    pictures.map(
-      (source) =>
-        new Promise<void>((resolve) => {
-          const image = new Image();
-          image.onload = image.onerror = () => resolve();
-          image.sizes = source.getAttribute("sizes") ?? "";
-          image.srcset = source.getAttribute("srcset") ?? "";
-          image.src = source.getAttribute("src")!;
-        }),
-    ),
-  );
-
-  return true;
-}
-
 async function saveOne(address: string) {
   if ((await roomLeft()) < MARGIN) {
     if (running) running.full = true;
     return false;
   }
 
-  if (!/\.[a-z0-9]{1,12}$/i.test(address)) return savePage(address);
-
-  const response = await save(address, "semester");
-  if (!response) return false;
-  await response.arrayBuffer();
-  return true;
+  return /\.[a-z0-9]{1,12}$/i.test(address) ? saveFile(address, "semester") : savePage(address, "semester");
 }
 
 export async function startSemesterDownload(trigger: "auto" | "button") {
@@ -133,7 +105,7 @@ export async function startSemesterDownload(trigger: "auto" | "button") {
   running = null;
   if (result === "paused" && run.trigger === "button" && !run.stop && !run.full) waiting = "button";
 
-  // The last file is still being written for a moment after it arrives: look again before saying what's left.
+  // The last picture is still being written for a moment after it arrives: look again before saying what's left.
   let after = await semester();
   for (let tries = 0; result === "done" && after && after.todo.length > 0 && tries < 8; tries++) {
     await new Promise((resolve) => setTimeout(resolve, 500));

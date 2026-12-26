@@ -97,7 +97,8 @@
    * What the current semester still needs saved, in the order to fetch it:
    * its pages, then the files PDFs and formulas need, then its slides, files
    * and the usual version of each note's PDF. `savedUrls` holds the saved
-   * pages' and files' paths and the kept /_astro/ paths.
+   * pages' and files' paths and the kept /_astro/ paths. A page is saved once
+   * every picture it shows is too, at any width.
    */
   function semesterTodo(list, savedUrls) {
     const saved = new Set(savedUrls);
@@ -106,7 +107,8 @@
       ...list.extras.map((url) => [url, 0]),
       ...Object.entries(list.files).filter(([, file]) => list.current && file.semester === list.current && file.main).map(([url, file]) => [url, file.bytes]),
     ];
-    const todo = wanted.filter(([url]) => !saved.has(url));
+    const isSaved = (url) => saved.has(url) && (list.pages[url]?.pictures ?? []).every((widths) => widths.some((width) => saved.has(width)));
+    const todo = wanted.filter(([url]) => !isSaved(url));
 
     return {
       todo: todo.map(([url]) => url),
