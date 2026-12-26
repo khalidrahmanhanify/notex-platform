@@ -256,7 +256,8 @@ Pick a subject from the list, then a tab:
   folder, under the date and time. To get something back, move it from there
   to where it was.
 - Studio works without the internet. Only YouTube thumbnails and publishing
-  need a connection; changes made offline are published when it's back.
+  need a connection. Changes made offline are saved on this computer and wait
+  there until you press **Publish now**.
 
 **Publishing** (bottom of the sidebar)
 
@@ -343,9 +344,10 @@ If a deploy is ever wrong: Netlify → Deploys → choose the previous one →
 ### After that
 
 Nothing to do. Watch the bottom of Studio's sidebar if you want to know where
-an update is. If it says something went wrong, it says what (no internet, the
-GitHub sign-in, or changes made on github.com that clash with yours) and tries
-again by itself every two minutes.
+an update is. Without internet, your changes stay on this computer: press
+**Publish now** when you're connected. If something else went wrong, it says
+what (the GitHub sign-in, a dropped connection, or changes made on github.com
+that clash with yours) and tries again by itself every two minutes.
 
 Each publish is one Netlify build. For a long editing session, untick
 **Publish changes automatically** and press **Publish now** when you're done.
@@ -388,7 +390,7 @@ Run these in `D:\Kardan University\notex-platform`.
 | Deleted something by mistake | Look in `.notex/trash/<date and time>/` and move it back |
 | Studio says "Not linked to GitHub" | Do [Setting it up](#setting-it-up-once) above |
 | Studio says GitHub didn't accept the sign-in | In a terminal in this folder run `git push` once and sign in in the window that opens |
-| Studio says "Couldn't reach GitHub" | No internet. Your change is safe; it is sent when the connection is back |
+| Studio says "No internet" or "Couldn't reach GitHub" | Your changes are safe on this computer. Press **Publish now** when you're connected |
 | The website didn't change after publishing | Netlify takes a few minutes. If a deploy failed, Netlify → Deploys shows why (usually a problem `validate:content` also reports) |
 | "Windows protected your PC" when installing Studio | The installer isn't signed. **More info → Run anyway** |
 | A note looks wrong on the site but right in Studio | Run `corepack pnpm build:web`; if it fails, the message says which note |

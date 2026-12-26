@@ -33,8 +33,9 @@ If GitHub has changes this computer doesn't (made on another computer or on
 github.com), Studio brings them in first and then sends its own. If the same
 file was changed in both places, it stops and says so; nothing is lost.
 
-If there is no internet, the change stays saved on the computer and Studio
-tries again every two minutes, and again when it next opens. Closing Studio
+If there is no internet, the change stays saved on the computer until
+**Publish now** is pressed, also after Studio was closed and opened again.
+Then changes go out by themselves as before. Closing Studio
 right after a change sends it first (it waits up to 20 seconds).
 
 The code is `apps/studio/electron/services/publish.ts`; its tests are
