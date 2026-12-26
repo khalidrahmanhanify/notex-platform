@@ -159,10 +159,10 @@ scripts/
     Saver, and the fallback).
     - **The splash:** the file was exported from a free Rive workspace, so it
       opens with Rive's splash screen, about 2.3 s of black, then builds the
-      logo (0.8 to 1.1 s). Don't hide or crop it; it goes when the file is
-      exported from a paid workspace. The website doesn't show it, because the
-      canvas stays unseen until the file says it is built (`introDone`, at
-      about 3.3 s). The timer behind that is 8 s: at 1.6 s it uncovered the
+      logo (0.8 to 1.1 s). Don't cut it out of the file or skip past it; it
+      goes when the file is exported from a paid workspace. Neither app shows
+      it, because the canvas stays unseen until the file says it is built
+      (`introDone`, at about 3.3 s). The timer behind that is 8 s: at 1.6 s it uncovered the
       black box in the header (`tests/logo-motion.test.ts`).
     - **Website:** the header only (`<Logo animated />`, script in
       `Logo.astro`). Loaded when the page is idle; the home link has
@@ -173,8 +173,15 @@ scripts/
       `canvas-lite`, about 1.1 MB with its wasm) is never in the offline
       list's `shell` (`LOGO_PLAYER` in `offline-list.ts`): the worker saves it
       when it is first used.
-    - **Studio:** Welcome and the sidebar, `motion={{ intro: true }}`, so the
-      logo builds itself (and the splash shows). `busy` while publishing, one
+    - **Studio:** Welcome and the sidebar, `motion={{ intro: true }}`. The
+      owner wanted no black box and the logo moving from the first moment
+      (2026-12-26), so Studio makes the entrance itself, from its own drawing:
+      `logo-pieces.ts` takes the brand's paths apart (tested), and
+      `controls.css` ("The logo's entrance") moves the pieces with the file's
+      own timings. The file is loaded after that (`ENTRANCE` in `icons.tsx`)
+      and takes over unseen. With a file from a paid workspace, passing
+      `intro` on to `mountLogoMotion` again would show its own build-up.
+      `busy` while publishing, one
       pulse when `lastPublished` changes, none on failure (`setLogoWorking`,
       `pulseLogo` in `icons.tsx`). The built app's security policy allows
       `'wasm-unsafe-eval'` for the player; it loads from `file://` as it is.
@@ -244,7 +251,12 @@ scripts/
   - **The worker:** `public/sw.js`, its rules in `public/sw-core.js` (tested by
     `tests/sw-core.test.ts`; the worker itself by `tests/sw-worker.test.ts`, run
     in Node by `tests/helpers/worker.ts`), registered from `Base.astro` on the built site
-    only (not on `localhost`). Pages network-first, with the saved copy if
+    only (not on `localhost`). **Opening NoteX** (2026-12-26; owner: "it should
+    open as fast as it can") at a saved page shows the saved copy at once (0.1 s
+    where the site takes 3 s to answer); the fresh one is saved behind it, and
+    `lib/offline/newer.ts` asks `/__notex/newer` and swaps the page for it with
+    no movement, unless the person has already pressed or scrolled. Reloading
+    asks the site first, and so do pages after the opening: the saved copy if
     the network hasn't answered in 3.5 s, and offline; `/offline/` for pages
     never opened. `/_astro/*` saved forever (offline, any saved width of a
     picture stands in for another; matched with `ignoreVary`, since fonts
@@ -414,7 +426,7 @@ scripts/
 ## NoteX Studio
 
 - **Shape.** `electron/main.ts` is the only code with disk access. The window is
-  sandboxed with no Node; `electron/preload.ts` gives it three functions. Every
+  sandboxed with no Node; `electron/preload.ts` gives it four functions. Every
   library operation is a named function in `electron/services/library.ts`
   (`handle()` is the single door, with an allow-list); the library folder always
   comes from the main process, never from the window.
@@ -435,6 +447,15 @@ scripts/
   operating system draws those. `await ask({ … })` replaces `confirm()`.
   A date can also be typed (`src/dates.ts`, tested): "24/8/2026", "24 aug",
   "today"; days stay plain `"YYYY-MM-DD"` strings.
+- **Opening fast** (2026-12-26; owner: "as fast as it can"). Measured on the
+  owner's computer: the packaged app draws the library about 2.6 s after it is
+  started, and an *empty* Electron app takes 2.35 s: nearly all of it is
+  Windows (and the antivirus) starting the window's process, about 1.3 s of
+  waiting. So `main.ts` makes the window first and reads the library during
+  that wait (`readLibraryAhead`), the window's empty background is the theme
+  last used (`settings.json`, sent by `rememberTheme`), and `public/theme.js`
+  sets the theme before the first paint (no white flash in dark). Don't look
+  for more in the bundle: parsing and running it is under 0.1 s.
 - **One folder, on `main`.** The owner runs Studio on this folder, and Studio
   sends whatever branch the folder is on. On another branch it now says so and
   sends nothing (phase `elsewhere` in `publish.ts`); before, it said

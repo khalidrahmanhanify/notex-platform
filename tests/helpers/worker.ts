@@ -64,6 +64,8 @@ interface FakeRequest {
   method: string;
   mode: string;
   destination: string;
+  /** "no-cache" when the person reloads the page. */
+  cache: string;
   headers: Headers;
 }
 
@@ -235,6 +237,7 @@ export function startWorker(site: Record<string, Answer>) {
     method: "GET",
     mode: more.mode ?? "cors",
     destination: more.destination ?? "",
+    cache: more.cache ?? "default",
     headers: more.headers ?? new Headers(more.save ? { "X-NoteX-Save": more.save } : {}),
   });
 
@@ -250,8 +253,8 @@ export function startWorker(site: Record<string, Answer>) {
   }
 
   /** The browser opening an address, by its rules. */
-  async function open(address: string): Promise<{ at: string; text: string } | "ERR_FAILED"> {
-    const { given, finished } = await dispatch("fetch", { request: request(address, { mode: "navigate", destination: "document" }) });
+  async function open(address: string, more: { cache?: string } = {}): Promise<{ at: string; text: string } | "ERR_FAILED"> {
+    const { given, finished } = await dispatch("fetch", { request: request(address, { mode: "navigate", destination: "document", ...more }) });
     await finished;
 
     if (!given || given.type === "error" || given.redirected) return "ERR_FAILED";

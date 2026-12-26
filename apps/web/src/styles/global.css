@@ -372,6 +372,13 @@ html[data-scrollbars]::-webkit-scrollbar {
   }
 }
 
+/* The page swapped for a newer copy of itself just after NoteX opened (lib/offline/newer.ts): nothing moves. */
+[data-renewed]::view-transition-group(*),
+[data-renewed]::view-transition-old(*),
+[data-renewed]::view-transition-new(*) {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

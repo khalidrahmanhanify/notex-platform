@@ -72,6 +72,74 @@ test("a server error shows the saved copy instead", async () => {
   assert.deepEqual(await phone.open(`${NOTE}/`), { at: `${NOTE}/`, text: "<h1>Lecture 1</h1>" });
 });
 
+/* ---------- Opening the app ---------- */
+
+const opening = { mode: "navigate", destination: "document" };
+const newer = async (phone: ReturnType<typeof startWorker>, page: string) => JSON.parse((await phone.get(`/__notex/newer?page=${page}`))!.text).newer;
+const timesAsked = (phone: ReturnType<typeof startWorker>, address: string) => phone.asked.filter((asked) => asked === address).length;
+
+test("the app opens with the saved page at once, while the site is still being asked", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  phone.site["/"] = { body: "<h1>New home</h1>", delay: 100 };
+
+  const { given, finished } = await phone.dispatch("fetch", { request: phone.request("/", opening) });
+  assert.equal(await given!.text(), "<h1>Home</h1>");
+  assert.equal(phone.active, 1, "the site hasn't answered yet");
+
+  await finished;
+  phone.online = false;
+  assert.deepEqual(await phone.open("/"), { at: "/", text: "<h1>New home</h1>" });
+});
+
+test("the page is told when the site has a newer one, and gets it without asking the site again", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  phone.site["/"] = { body: "<h1>New home</h1>", delay: 50 };
+
+  const { finished } = await phone.dispatch("fetch", { request: phone.request("/", opening) });
+  assert.equal(await newer(phone, "/"), true);
+  await finished;
+
+  const before = timesAsked(phone, "/");
+  assert.equal((await phone.get("/"))?.text, "<h1>New home</h1>");
+  assert.equal(timesAsked(phone, "/"), before);
+
+  // Once: after that, a page the site's router fetches is asked of the site as always.
+  await phone.get("/");
+  assert.equal(timesAsked(phone, "/"), before + 1);
+  assert.equal(await newer(phone, "/"), false);
+});
+
+test("nothing newer is reported when the page is the same, or there is no connection", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+
+  await phone.open("/");
+  assert.equal(await newer(phone, "/"), false);
+
+  phone.online = false;
+  await phone.open("/");
+  assert.equal(await newer(phone, "/"), false);
+});
+
+test("a page that is broken on the site isn't reported as newer", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  phone.site["/"] = { body: "broken", status: 500 };
+
+  assert.deepEqual(await phone.open("/"), { at: "/", text: "<h1>Home</h1>" });
+  assert.equal(await newer(phone, "/"), false);
+});
+
+test("reloading a page asks the site first", async () => {
+  const phone = startWorker(site());
+  await phone.install();
+  phone.site["/"] = "<h1>New home</h1>";
+
+  assert.deepEqual(await phone.open("/", { cache: "no-cache" }), { at: "/", text: "<h1>New home</h1>" });
+});
+
 /* ---------- After the site changes ---------- */
 
 const styled = (name: string, text: string) => `<link rel="stylesheet" href="/_astro/${name}.css"><script type="module" src="/_astro/${name}.js"></script><h1>${text}</h1>`;

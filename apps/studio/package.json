@@ -1,6 +1,6 @@
 {
   "name": "@notex/studio",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "productName": "NoteX Studio",
   "description": "NoteX Studio: the desktop app for managing a NoteX library.",

@@ -55,6 +55,7 @@ const parent = crumbs.at(-1);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    <meta name="author" content={site.author} />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)" />
     <!-- Installed on a phone's home screen, it opens as an app of its own (site.webmanifest). -->
@@ -430,6 +431,7 @@ const parent = crumbs.at(-1);
   import "lenis/dist/lenis.css";
   // The offline app's work on every page (saving, renewing, what needs a connection),
   // and the installed app's download of the current semester.
+  import "@/lib/offline/newer";
   import "@/lib/offline/page";
   import "@/lib/offline/downloader";
   import "@/lib/scrollbars";

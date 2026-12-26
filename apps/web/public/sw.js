@@ -2,9 +2,13 @@
  * NoteX's service worker: the offline app. Everything NoteX keeps on the
  * device goes through here (docs/superpowers/specs/2026-12-21-offline-app-design.md).
  *
- * - Pages: asked of the network first, so they are up to date whenever it
- *   answers. If it hasn't answered within a few seconds and the page was
- *   saved before, the saved copy is shown at once (and the fresh one saved
+ * - Opening NoteX (or any full page load that isn't a reload) at a saved
+ *   page shows the saved copy at once, without waiting for the network; the
+ *   fresh one is saved behind it, and the page asks whether it differs
+ *   (/__notex/newer) and swaps itself for it.
+ * - Pages after that: asked of the network first, so they are up to date
+ *   whenever it answers. If it hasn't answered within a few seconds and the
+ *   page was saved before, the saved copy is shown (and the fresh one saved
  *   when it arrives). Offline, saved pages open; others get the offline page.
  * - The site's own files (/_astro/…: styles, scripts, fonts, pictures) have
  *   their contents in their names: saved on first use, never asked for
@@ -22,8 +26,9 @@
  * its semester, so /__notex/sync can delete what left the site, and report
  * what changed.
  *
- * The page asks things of the worker at three addresses that never reach
- * the network: /__notex/saved, /__notex/sync and /__notex/semester
+ * The page asks things of the worker at four addresses that never reach
+ * the network: /__notex/saved, /__notex/sync, /__notex/semester and
+ * /__notex/newer?page=…
  * (apps/web/src/lib/offline/bridge.ts). A request carrying the header
  * `X-NoteX-Save` (its value is the reason) is a save the page asks for in the
  * background: it waits for the site, however slow, never settles for the copy
@@ -184,14 +189,32 @@ async function savePage(request) {
   }
 }
 
+/** Pages opened with their saved copy: whether the site turned out to have a newer one (known once that is saved). */
+const openedWithCopy = new Map();
+/** Pages whose newer copy was just saved, and when: the page asks for it right away, and gets it from here, once. */
+const justRenewed = new Map();
+const RIGHT_AWAY = 5000;
+
+/** The person opening NoteX at a page, not reloading it. (Without its last slash an address is a redirect, for the site to answer.) */
+const isOpening = (request) =>
+  request.mode === "navigate" && request.cache !== "no-cache" && request.cache !== "reload" && new URL(request.url).pathname.endsWith("/");
+
 async function page(request, event) {
   if (isSaving(request)) return savePage(request);
 
   const cache = await caches.open(PAGES);
   const key = pageKey(request.url);
+  const path = pagePath(request.url);
 
+  if (request.mode !== "navigate" && !isPrefetch(request) && justRenewed.has(path)) {
+    const renewed = Date.now() - justRenewed.get(path) < RIGHT_AWAY && (await cache.match(key));
+    justRenewed.delete(path);
+    if (renewed) return renewed;
+  }
+
+  let saving = null;
   const fromNetwork = fetch(request).then((response) => {
-    if (!isPrefetch(request) && isWholePage(response)) event.waitUntil(keepPage(request, response.clone()));
+    if (!isPrefetch(request) && isWholePage(response)) event.waitUntil((saving = keepPage(request, response.clone())));
     return response;
   });
 
@@ -200,6 +223,19 @@ async function page(request, event) {
 
   // (Copies saved before 2026-12-26 may still be marked redirected.)
   const kept = await withoutRedirect(await cache.match(key));
+
+  if (kept && isOpening(request)) {
+    const shown = kept.clone();
+    const differs = async () => {
+      const response = await fromNetwork;
+      if (!isWholePage(response)) return false;
+      const [before, now] = await Promise.all([shown.text(), response.text()]);
+      return before !== now && Boolean(await saving);
+    };
+
+    openedWithCopy.set(path, differs().catch(() => false));
+    return kept;
+  }
 
   if (!kept) {
     try {
@@ -419,8 +455,17 @@ async function semester() {
   return { semester: list.current, ...semesterTodo(list, have) };
 }
 
-async function internal(path) {
+/** Whether the site has a newer copy than the one a page was opened with. Waits for the site's answer. */
+async function newer(path) {
+  const differs = (await openedWithCopy.get(path)) ?? false;
+  openedWithCopy.delete(path);
+  if (differs) justRenewed.set(path, Date.now());
+  return { newer: differs };
+}
+
+async function internal(path, asked) {
   try {
+    if (path === "/__notex/newer") return json(await newer(asked.get("page")));
     if (path === "/__notex/saved") return json(await saved());
     if (path === "/__notex/sync") return json(await sync());
     if (path === "/__notex/semester") return json(await semester());
@@ -469,7 +514,7 @@ self.addEventListener("fetch", (event) => {
 
   const path = url.pathname;
 
-  if (path.startsWith("/__notex/")) return event.respondWith(internal(path));
+  if (path.startsWith("/__notex/")) return event.respondWith(internal(path, url.searchParams));
   // Netlify's own files (its badge script lives at /.netlify/scripts/…), the worker itself and the list are none of ours.
   if (path.startsWith("/.netlify/") || path === "/sw.js" || path === "/sw-core.js" || path === "/offline.json") return;
   if (path.startsWith("/_astro/")) return event.respondWith(forever(request, event));

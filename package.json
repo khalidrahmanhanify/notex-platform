@@ -1,6 +1,7 @@
 {
   "name": "notex",
   "private": true,
+  "author": "Khalid Rahman Hanify",
   "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@12.26.0",

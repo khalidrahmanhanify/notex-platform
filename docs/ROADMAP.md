@@ -38,7 +38,7 @@ Legend: ✅ done · 🟡 partly · ⬜ not started
 | PDF viewer (§11) | 🟡 | 2026-12-21: slides and files open in NoteX's own viewer (PDF.js): full screen, page count, zoom, Download, offline too. Search, thumbnails, jumping to a page ⬜. |
 | Videos (§12) | 🟡 | YouTube, click-to-load, no autoplay. Playlists, local video, metadata ⬜. |
 | Visitor features (§13): bookmarks, progress, continue reading, export/import | ⬜ | |
-| PWA / offline | ✅ | 2026-12-21: an Install app button (the browser's prompt on Android and computers, the steps on iPhone). The app opens with no connection: every page and note opened, with all its pictures, and every slide, file or note PDF opened (PDFs in the phone's database, IndexedDB). In the installed app the current semester is saved whole: by itself on Wi-Fi, through "Download for offline" where Wi-Fi can't be told (iPhones) or on mobile data. Saved copies are renewed when the site changes and deleted when things leave it. **Not yet tried on a real iPhone or Android phone.** Offline search only covers searches made before. |
+| PWA / offline | ✅ | 2026-12-26: opens at once with the saved page, and swaps in a newer one by itself. 2026-12-21: an Install app button (the browser's prompt on Android and computers, the steps on iPhone). The app opens with no connection: every page and note opened, with all its pictures, and every slide, file or note PDF opened (PDFs in the phone's database, IndexedDB). In the installed app the current semester is saved whole: by itself on Wi-Fi, through "Download for offline" where Wi-Fi can't be told (iPhones) or on mobile data. Saved copies are renewed when the site changes and deleted when things leave it. **Not yet tried on a real iPhone or Android phone.** Offline search only covers searches made before. |
 | Responsive, keyboard, reduced motion | 🟡 | Built in and spot-checked; no formal accessibility audit. |
 | Localised interface strings (§24) | ⬜ | Content can be English, Dari or Pashto with correct direction; the interface is English only. |
 | SEO (§30) | 🟡 | Titles, descriptions, canonical URLs, Open Graph. Sitemap, robots.txt, structured data, social images ⬜. |
@@ -70,7 +70,7 @@ real Electron window. The rest is not started. In build order:
 5. Media library with hashing and safe import.
 6. 🟡 Git. **Done (2026-12-11): automatic publishing** (the owner chose automatic over separate explicit actions): every change is committed and pushed a few seconds later, only the library's folders, with a status line, Publish now, and an on/off switch. Not done: a diff or history view.
 7. Calendar, drafts lifecycle, backups, settings.
-8. ✅ Windows installer: `npm run dist` → `apps/studio/release/NoteX-Studio-Setup-<version>.exe` (NSIS, per-user, unsigned). 1.1.0 (2026-12-26): own dropdowns, calendar, number fields, switches, questions and hints instead of the system's; floating scrollbars; says so when the folder isn't on the website's branch; asks before closing on an unsaved note; one window at a time.
+8. ✅ Windows installer: `npm run dist` → `apps/studio/release/NoteX-Studio-Setup-<version>.exe` (NSIS, per-user, unsigned). 1.1.0 (2026-12-26): own dropdowns, calendar, number fields, switches, questions and hints instead of the system's; floating scrollbars; says so when the folder isn't on the website's branch; asks before closing on an unsaved note; one window at a time. 1.1.1 (2026-12-26): the logo builds itself from the first moment (no black box), and the window opens in the theme last used.
 
 ## Quality and operations
 

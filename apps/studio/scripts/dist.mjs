@@ -41,7 +41,7 @@ const artifacts = await build({
   config: {
     appId: "app.notex.studio",
     productName: "NoteX Studio",
-    copyright: "Khalid Rahman Hanify",
+    copyright: `Copyright © ${new Date().getFullYear()} Khalid Rahman Hanify`,
     electronVersion,
     electronDist,
     directories: { output: "release", buildResources: "build" },

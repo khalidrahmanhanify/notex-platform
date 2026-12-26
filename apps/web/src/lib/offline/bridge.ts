@@ -46,6 +46,9 @@ export const saved = async (): Promise<Saved> => (await ask<Saved>("/__notex/sav
 export const sync = () => ask<SyncResult>("/__notex/sync");
 export const semester = () => ask<SemesterState>("/__notex/semester");
 
+/** Whether the site has a newer copy of this page than the saved one it was opened with. Answers once the site has. */
+export const hasNewer = async (page: string) => (await ask<{ newer: boolean }>(`/__notex/newer?page=${encodeURIComponent(page)}`))?.newer ?? false;
+
 /** Fetches an address so the offline app saves it. Null when it couldn't. */
 export async function save(address: string, reason: SaveReason): Promise<Response | null> {
   if (!controlled()) return null;
