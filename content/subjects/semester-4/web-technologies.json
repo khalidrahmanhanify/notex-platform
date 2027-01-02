@@ -76,6 +76,42 @@
       "title": "Lecture 10",
       "path": "documents/semester-4/web-technologies/lecture-10.pdf",
       "date": "2026-11-18"
+    },
+    {
+      "id": "af0b5238-435f-4b55-b727-46c401d24560",
+      "title": "Lecture 11",
+      "path": "documents/semester-4/web-technologies/11-react-router-dom.pdf",
+      "date": "2026-11-25"
+    },
+    {
+      "id": "2ed3edc3-6516-430b-8ffe-f583c7b5672e",
+      "title": "Lecture 12",
+      "path": "documents/semester-4/web-technologies/12-lazy-load.pdf",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "991208d1-07d0-438d-89b8-13560780f4ca",
+      "title": "Lecture 13",
+      "path": "documents/semester-4/web-technologies/13-redux.pdf",
+      "date": "2026-12-08"
+    },
+    {
+      "id": "afdae3e0-ca09-40e7-ac58-4f6c77b854c6",
+      "title": "Lecture 14",
+      "path": "documents/semester-4/web-technologies/14-error-boundary-optimization.pdf",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "67822ee7-9de1-440c-92a8-1ba599dace98",
+      "title": "Lecture 15",
+      "path": "documents/semester-4/web-technologies/15-controlled-and-uncontrolled-components.pdf",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "0f35f8be-0ec5-4ff1-ad0d-7f53214afa69",
+      "title": "Lecture 16",
+      "path": "documents/semester-4/web-technologies/15-version-control-and-git-commands.pdf",
+      "date": "2026-12-29"
     }
   ],
   "videos": [
