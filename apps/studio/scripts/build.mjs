@@ -6,6 +6,7 @@
  *   node scripts/build.mjs --main     only the main process (used by dev)
  */
 
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
@@ -36,7 +37,7 @@ export async function buildAll() {
   await build({ root: ROOT, logLevel: "warn" });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--main")) await buildMain();
   else await buildAll();
 

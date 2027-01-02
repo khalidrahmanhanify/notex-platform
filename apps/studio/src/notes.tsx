@@ -1,3 +1,4 @@
+import { modifier } from "./shortcuts.ts";
 import "katex/dist/katex.min.css";
 import "@notex/design-tokens/prose.css";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -203,8 +204,8 @@ interface Form {
 }
 
 const TOOLS: [label: string, title: string, run: (edit: ReturnType<typeof editing>) => void][] = [
-  ["B", "Bold (Ctrl+B)", (edit) => edit.wrap("**", "**", "bold text")],
-  ["I", "Italic (Ctrl+I)", (edit) => edit.wrap("*", "*", "italic text")],
+  ["B", `Bold (${modifier}+B)`, (edit) => edit.wrap("**", "**", "bold text")],
+  ["I", `Italic (${modifier}+I)`, (edit) => edit.wrap("*", "*", "italic text")],
   ["H2", "Heading", (edit) => edit.prefix("## ")],
   ["H3", "Smaller heading", (edit) => edit.prefix("### ")],
   ["• List", "Bulleted list", (edit) => edit.prefix("- ")],
@@ -747,7 +748,7 @@ export function NoteEditor({
         <span>{plural(words, "word")}</span>
         <span>About {Math.max(1, Math.round(words / 200))} min to read</span>
         <span className="flex-1" />
-        <span><kbd>Ctrl</kbd> <kbd>S</kbd> saves</span>
+        <span><kbd>{modifier}</kbd> <kbd>S</kbd> saves</span>
       </footer>
     </div>
   );

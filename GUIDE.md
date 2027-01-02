@@ -171,15 +171,20 @@ only works here and on the published site, not in `dev:web`.
 npm run dist
 ```
 
-This builds Studio and makes an installer:
-`apps/studio/release/NoteX-Studio-Setup-1.0.0.exe`. Double-click it, choose
-where to install, and it adds NoteX Studio to the Start menu and the desktop.
-The installer isn't signed, so Windows may say "Windows protected your PC" the
-first time: press **More info → Run anyway**.
+Run this from the project root after installing dependencies on the target computer.
+Find the result in `apps/studio/release/`.
 
-The first time Studio opens it asks you to choose your library folder (this
-one, `D:\Kardan University\notex-platform`, the one with `content` and
-`assets` inside). It remembers your choice.
+**Mac** — Open `NoteX-Studio-<version>-<arch>.dmg` and drag Studio into Applications.
+Use native Node.js and install dependencies on that Mac to build for Apple Silicon
+(`arm64`) or Intel (`x64`). The app is signed locally with an ad hoc signature.
+It lacks Apple Developer ID signing and notarization, so macOS may block copies
+downloaded from another computer.
+
+**Windows** — Double-click `NoteX-Studio-Setup-<version>.exe` and choose where to install.
+The unsigned installer may trigger a SmartScreen warning.
+
+When Studio asks for a library, choose the project folder containing both
+`content` and `assets`. It remembers your choice.
 
 To update Studio later, run `npm run dist` again and install the new setup
 over the old one.
@@ -190,7 +195,9 @@ over the old one.
 corepack pnpm dev:studio
 ```
 
-A desktop window opens on this folder's library. Close the window to stop it.
+A desktop window opens on this folder's library. Quit with ⌘Q on Mac or close the window on Windows.
+
+You can also run `npm start` from `apps/studio`. This rebuilds the interface before opening Electron.
 
 ### What it has
 
@@ -384,7 +391,7 @@ Run these in `D:\Kardan University\notex-platform`.
 | `corepack pnpm validate:content` | Checks every semester, subject and note, and lists missing files |
 | `corepack pnpm test` | Runs the automatic tests |
 | `corepack pnpm build:studio` | Builds Studio without making an installer |
-| `npm run dist` | Builds Studio and makes its Windows installer in `apps/studio/release/` |
+| `npm run dist` | Builds Studio and makes its macOS disk image or Windows installer in `apps/studio/release/` |
 
 ---
 

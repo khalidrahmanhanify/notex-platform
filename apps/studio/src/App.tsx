@@ -1,3 +1,4 @@
+import { modifier } from "./shortcuts.ts";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, isDesktop, rememberTheme, type Hit, type Overview, type PublishStatus, type Semester, type Subject } from "./api.ts";
 import { Line, Logo, pulseLogo, setLogoWorking, StudioWordmark, SubjectIcon } from "./icons.tsx";
@@ -238,10 +239,10 @@ function Studio() {
           <StudioWordmark height={40} motion={{ intro: true }} />
         </div>
 
-        <button type="button" className="search-open" aria-keyshortcuts="Control+K" onClick={() => setSearching(true)}>
+        <button type="button" className="search-open" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
           <Line name="search" />
           <span className="flex-1 text-start">Search</span>
-          <kbd>Ctrl K</kbd>
+          <kbd>{modifier} K</kbd>
         </button>
 
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Sections">

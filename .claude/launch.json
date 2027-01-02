@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "corepack",
+      "runtimeArgs": ["pnpm", "dev:web"],
+      "port": 4321
+    },
+    {
+      "name": "web-preview",
+      "runtimeExecutable": "corepack",
+      "runtimeArgs": ["pnpm", "preview:web", "--host", "127.0.0.1"],
+      "port": 4321,
+      "url": "http://127.0.0.1:4321"
+    }
+  ]
+}

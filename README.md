@@ -30,7 +30,7 @@ Then open http://localhost:4321.
 | `corepack pnpm preview:web` | Serves the built site, exactly as it would be published |
 | `corepack pnpm validate:content` | Checks every semester, subject and note |
 | `corepack pnpm test` | Runs the tests |
-| `npm run dist` | Builds NoteX Studio's Windows installer into `apps/studio/release/` |
+| `npm run dist` | Builds a macOS disk image or Windows installer for NoteX Studio in `apps/studio/release/` |
 
 ## Add or change content
 

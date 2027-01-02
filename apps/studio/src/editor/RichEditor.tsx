@@ -15,6 +15,7 @@
  * the other, and tests/editor.test.ts holds every note in the library to it.
  */
 
+import { modifier } from "../shortcuts.ts";
 import "katex/dist/katex.min.css";
 import "./editor.css";
 import { shift, type Middleware } from "@floating-ui/dom";
@@ -662,7 +663,7 @@ function MathView({ node, getPos, editor, selected, display }: NodeViewProps & {
               }
             }}
           />
-          <small>{display ? "Ctrl+Enter or Esc to finish · Enter adds a line" : "Enter or Esc to finish"}</small>
+          <small>{display ? `${modifier}+Enter or Esc to finish · Enter adds a line` : "Enter or Esc to finish"}</small>
         </span>
       )}
     </NodeViewWrapper>
@@ -768,10 +769,10 @@ function FormatMenu({ editor }: { editor: Editor }) {
         </form>
       ) : (
         <>
-          {button("Bold", "Bold (Ctrl+B)", state.bold, () => editor.chain().focus().toggleBold().run(), <b>B</b>)}
-          {button("Italic", "Italic (Ctrl+I)", state.italic, () => editor.chain().focus().toggleItalic().run(), <i>I</i>)}
+          {button("Bold", `Bold (${modifier}+B)`, state.bold, () => editor.chain().focus().toggleBold().run(), <b>B</b>)}
+          {button("Italic", `Italic (${modifier}+I)`, state.italic, () => editor.chain().focus().toggleItalic().run(), <i>I</i>)}
           {button("Strikethrough", "Strikethrough", state.strike, () => editor.chain().focus().toggleStrike().run(), <s>S</s>)}
-          {button("Code", "Code (Ctrl+E)", state.code, () => editor.chain().focus().toggleCode().run(), <Glyph name="code" />)}
+          {button("Code", `Code (${modifier}+E)`, state.code, () => editor.chain().focus().toggleCode().run(), <Glyph name="code" />)}
           <span className="bubble-gap" />
           {button("Link", state.link ? "Change the link" : "Add a link", state.link, () => setLinking(true), <Glyph name="link" />)}
           {state.link && button("Remove link", "Remove the link", false, () => editor.chain().focus().extendMarkRange("link").unsetLink().run(), <Glyph name="unlink" />)}

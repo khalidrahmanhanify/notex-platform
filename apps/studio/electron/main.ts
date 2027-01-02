@@ -129,8 +129,21 @@ function createWindow() {
   // --at=note/<semester>/<subject>/<note id> opens straight into a note.
   const at = process.argv.find((arg) => arg.startsWith("--at="))?.slice("--at=".length) ?? "";
 
-  if (DEV_URL) window.loadURL(at ? DEV_URL + "#" + at : DEV_URL);
-  else window.loadFile(path.join(__dirname, "..", "dist", "index.html"), at ? { hash: at } : undefined);
+  const loading = DEV_URL
+    ? window.loadURL(at ? DEV_URL + "#" + at : DEV_URL)
+    : window.loadFile(path.join(__dirname, "..", "dist", "index.html"), at ? { hash: at } : undefined);
+
+  void loading.catch((error) => {
+    if (window.isDestroyed()) return;
+    console.error("Studio failed to load", error);
+    if (!smoke) {
+      const help = app.isPackaged
+        ? "Reinstall NoteX Studio and try again."
+        : "Run npm start from apps/studio to rebuild and reopen Studio.";
+      dialog.showErrorBox("Could not open NoteX Studio", help + "\n\n" + error.message);
+    }
+    app.exit(1);
+  });
 
   if (smoke) {
     window.webContents.once("did-finish-load", () => {
